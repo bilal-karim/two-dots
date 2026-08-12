@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type ComponentType, type ReactNode } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { Activity, Bot, Check, ChevronDown, Code2, Copy, LoaderCircle, Minus, Sparkles } from 'lucide-react';
+import { Activity, Bot, Check, ChevronDown, Code2, Copy, LoaderCircle, Minus, Sparkles, X, SlidersHorizontal } from 'lucide-react';
 import Chase from '@/spinners/chase';
 import Shy from '@/spinners/shy';
 import Gravity from '@/spinners/gravity';
@@ -75,7 +75,8 @@ type AnimationSize = (typeof ANIMATION_SIZES)[number];
 const DEFAULT_ANIMATION_SIZE: AnimationSize = 32;
 const LOGO_DOT_SIZE = DEFAULT_ANIMATION_SIZE / 10;
 const LOGO_ANIMATION_CANVAS_SIZE = 144;
-const LOGO_ANIMATION_SCALE = 0.2;
+const LOGO_ANIMATION_SCALE = 0.3;
+const LOGO_HOVER_SIZE = 48;
 const USE_CASES: Array<{ value: UseCase; label: string }> = [
   { value: 'loading', label: 'loading' },
   { value: 'thinking', label: 'agent thinking' },
@@ -144,6 +145,60 @@ function highlightTsx(source: string): ReactNode[] {
   return highlighted;
 }
 
+function NavItem({ active, onClick, icon, label, count }: { active: boolean; onClick: () => void; icon: ReactNode; label: string; count: number }) {
+  const [hovered, setHovered] = useState(false);
+
+  return (
+    <motion.button
+      type="button"
+      onClick={onClick}
+      onHoverStart={() => setHovered(true)}
+      onHoverEnd={() => setHovered(false)}
+      initial={false}
+      animate={{
+        backgroundColor: active || hovered ? 'rgba(255,255,255,0.1)' : 'rgba(255,255,255,0)',
+        color: active ? 'rgba(255,255,255,1)' : hovered ? 'rgba(255,255,255,0.78)' : 'rgba(255,255,255,0.58)',
+      }}
+      transition={{ duration: 0.18, ease: 'easeOut' }}
+      style={{
+        width: '100%', display: 'flex', alignItems: 'center', gap: 8,
+        padding: '8px 12px', borderRadius: 8, border: 'none',
+        fontWeight: 400,
+        fontSize: 14, fontFamily: 'Google Sans',
+        textTransform: 'lowercase', textAlign: 'left',
+        cursor: 'pointer',
+        marginBottom: 8,
+      }}
+    >
+      <span style={{
+        width: 16,
+        height: 16,
+        flexShrink: 0,
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+      }}>
+        {icon}
+      </span>
+      <span style={{ flex: 1 }}>{label}</span>
+      <span style={{
+        minWidth: 22,
+        height: 22,
+        padding: '0 6px',
+        borderRadius: 4,
+        display: 'inline-flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        background: 'rgba(255,255,255,0.08)',
+        color: 'rgba(255,255,255,0.72)',
+        fontSize: 11,
+      }}>
+        {count}
+      </span>
+    </motion.button>
+  );
+}
+
 export default function Home() {
   const [activeTag, setActiveTag] = useState<Tag | null>(null);
   const [activeUseCase, setActiveUseCase] = useState<UseCase | null>(null);
@@ -151,6 +206,7 @@ export default function Home() {
   const [animationSize, setAnimationSize] = useState<AnimationSize>(DEFAULT_ANIMATION_SIZE);
   const [expandedCode, setExpandedCode] = useState<string | null>(null);
   const [logoSpinner, setLogoSpinner] = useState<Spinner | null>(null);
+  const [mobileFiltersExpanded, setMobileFiltersExpanded] = useState(false);
 
   const pillStripRef = useRef<HTMLDivElement>(null);
   const useCaseStripRef = useRef<HTMLDivElement>(null);
@@ -165,7 +221,7 @@ export default function Home() {
     const pillLeft  = active.getBoundingClientRect().left;
     const pillRight = pillLeft + active.offsetWidth;
     const stripRight = stripLeft + strip.clientWidth;
-    const padding = 16; // match the strip's horizontal padding
+    const padding = 16;
     if (pillLeft < stripLeft + padding) {
       strip.scrollBy({ left: pillLeft - stripLeft - padding, behavior: 'smooth' });
     } else if (pillRight > stripRight - padding) {
@@ -173,7 +229,7 @@ export default function Home() {
     }
   }, [activeTag]);
 
-  // Scroll the active use-case pill into view whenever activeUseCase changes (mobile use-case strip)
+  // Scroll the active use-case pill into view whenever activeUseCase changes (mobile expanded strip)
   useEffect(() => {
     const strip = useCaseStripRef.current;
     if (!strip) return;
@@ -241,16 +297,28 @@ export default function Home() {
         <div style={{ padding: '32px 24px 24px' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 16 }}>
             {/* Logo mark */}
-            <div style={{
+            <motion.div
+              initial={false}
+              animate={{
+                width: LogoSpinner ? LOGO_HOVER_SIZE : 32,
+                height: LogoSpinner ? LOGO_HOVER_SIZE : 32,
+                borderRadius: LogoSpinner ? 12 : 8,
+              }}
+              transition={{ type: 'spring', stiffness: 420, damping: 30 }}
+              aria-label="Preview a random two dots animation"
+              tabIndex={0}
+              style={{
               width: 32, height: 32, borderRadius: 8,
-              background: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 4,
+              background: '#fff', color: C.ink, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 4,
               boxShadow: '0 2px 8px rgba(0,0,0,0.24)',
               position: 'relative',
-               overflow: 'hidden',
+              overflow: 'hidden',
               cursor: 'pointer',
             }}
               onMouseEnter={playRandomLogoSpinner}
               onMouseLeave={() => setLogoSpinner(null)}
+              onFocus={playRandomLogoSpinner}
+              onBlur={() => setLogoSpinner(null)}
             >
               <AnimatePresence mode="wait" initial={false}>
                 {LogoSpinner ? (
@@ -288,7 +356,7 @@ export default function Home() {
                   </motion.div>
                 )}
               </AnimatePresence>
-            </div>
+            </motion.div>
             <span style={{
               fontSize: 20,
               fontWeight: 700,
@@ -473,86 +541,121 @@ export default function Home() {
         }}
       >
 
-        {/* Mobile-only mood filter pill strip */}
-        <div ref={pillStripRef} className="two-dots-mobile-filters no-scrollbar" style={{ display: 'none' }}>
-          {([{ value: null, label: 'all' }, ...ALL_TAGS.map(t => ({ value: t as Tag | null, label: t }))] as { value: Tag | null; label: string }[]).map(({ value, label }) => {
-            const active = activeTag === value;
-            return (
-              <button
-                key={label}
-                type="button"
-                onClick={() => setActiveTag(value)}
-                aria-pressed={active}
-                style={{
-                  flexShrink: 0,
-                  height: 32,
-                  padding: '0 12px',
-                  border: `1px solid ${active ? C.ink : C.border}`,
-                  borderRadius: 20,
-                  background: active ? C.ink : '#fff',
-                  color: active ? '#fff' : C.pillText,
-                  fontSize: 12,
-                  fontWeight: active ? 600 : 500,
-                  fontFamily: 'Google Sans',
-                  cursor: 'pointer',
-                  whiteSpace: 'nowrap',
-                  transition: 'background 0.14s ease-out, color 0.14s ease-out, border-color 0.14s ease-out',
-                }}
-              >
-                {label}
-                {value !== null && (
-                  <span style={{ opacity: 0.55, marginLeft: 4 }}>
-                    {SPINNERS.filter(s => s.tags.includes(value as Tag)).length}
-                  </span>
-                )}
-              </button>
-            );
-          })}
-        </div>
+        {/* Mobile-only unified sticky filters */}
+        <div className="two-dots-mobile-filters-container">
+          <div className="two-dots-mobile-filters-bar">
+            <div ref={pillStripRef} className="two-dots-mobile-moods no-scrollbar">
+              {([{ value: null, label: 'all' }, ...ALL_TAGS.map(t => ({ value: t as Tag | null, label: t }))] as { value: Tag | null; label: string }[]).map(({ value, label }) => {
+                const active = activeTag === value;
+                return (
+                  <button
+                    key={label}
+                    type="button"
+                    onClick={() => setActiveTag(value)}
+                    aria-pressed={active}
+                    className="two-dots-mobile-mood-pill"
+                    data-active={active}
+                  >
+                    {label}
+                    {value !== null && (
+                      <span className="two-dots-mobile-pill-count">
+                        {SPINNERS.filter(s => s.tags.includes(value as Tag)).length}
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
 
-        {/* Mobile-only use-case filter pill strip */}
-        <div ref={useCaseStripRef} className="two-dots-mobile-use-case-filters no-scrollbar" style={{ display: 'none' }}>
-          {([{ value: null, label: 'all use cases' }, ...USE_CASES] as { value: UseCase | null; label: string }[]).map(({ value, label }) => {
-            const active = activeUseCase === value;
-            return (
+            <div className="two-dots-mobile-filter-toggle-wrapper">
               <button
-                key={label}
                 type="button"
-                onClick={() => setActiveUseCase(value)}
-                aria-pressed={active}
-                style={{
-                  flexShrink: 0,
-                  height: 28,
-                  padding: '0 10px',
-                  border: `1px solid ${active ? C.ink : C.border}`,
-                  borderRadius: 20,
-                  background: active ? C.ink : '#fff',
-                  color: active ? '#fff' : C.pillText,
-                  fontSize: 11,
-                  fontWeight: active ? 600 : 500,
-                  fontFamily: 'Google Sans',
-                  cursor: 'pointer',
-                  whiteSpace: 'nowrap',
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: 4,
-                  transition: 'background 0.14s ease-out, color 0.14s ease-out, border-color 0.14s ease-out',
-                }}
+                className="two-dots-mobile-filter-btn"
+                onClick={() => setMobileFiltersExpanded(!mobileFiltersExpanded)}
+                aria-expanded={mobileFiltersExpanded}
+                data-active={hasActiveFilters || mobileFiltersExpanded}
               >
-                {value !== null && (
-                  <span style={{ opacity: active ? 0.8 : 0.6, display: 'flex', alignItems: 'center' }}>
-                    <UseCaseIcon useCase={value} />
-                  </span>
-                )}
-                {label}
-                {value !== null && (
-                  <span style={{ opacity: 0.55, marginLeft: 2 }}>
-                    {SPINNERS.filter(s => s.useCases.includes(value as UseCase)).length}
-                  </span>
+                {mobileFiltersExpanded ? <X size={18} /> : <SlidersHorizontal size={18} />}
+                {hasActiveFilters && !mobileFiltersExpanded && (
+                  <span className="two-dots-mobile-filter-badge" />
                 )}
               </button>
-            );
-          })}
+            </div>
+          </div>
+
+          <AnimatePresence>
+            {mobileFiltersExpanded && (
+              <motion.div
+                initial={{ height: 0, opacity: 0 }}
+                animate={{ height: 'auto', opacity: 1 }}
+                exit={{ height: 0, opacity: 0 }}
+                transition={{ duration: 0.2, ease: 'easeOut' }}
+                style={{ overflow: 'hidden' }}
+              >
+                <div className="two-dots-mobile-expanded-filters">
+                  <div className="two-dots-mobile-expanded-section">
+                    <span className="two-dots-mobile-expanded-label">use it for</span>
+                    <div ref={useCaseStripRef} className="two-dots-mobile-usecase-pills no-scrollbar">
+                      {([{ value: null, label: 'all use cases' }, ...USE_CASES] as { value: UseCase | null; label: string }[]).map(({ value, label }) => {
+                        const active = activeUseCase === value;
+                        return (
+                          <button
+                            key={label}
+                            type="button"
+                            onClick={() => setActiveUseCase(value)}
+                            aria-pressed={active}
+                            className="two-dots-mobile-usecase-pill"
+                            data-active={active}
+                          >
+                            {value !== null && (
+                              <span className="two-dots-mobile-usecase-icon">
+                                <UseCaseIcon useCase={value} />
+                              </span>
+                            )}
+                            {label}
+                            {value !== null && (
+                              <span className="two-dots-mobile-pill-count">
+                                {SPINNERS.filter(s => s.useCases.includes(value as UseCase)).length}
+                              </span>
+                            )}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  <div className="two-dots-mobile-expanded-section">
+                    <span className="two-dots-mobile-expanded-label">preview size</span>
+                    <div className="two-dots-mobile-size-group">
+                      {ANIMATION_SIZES.map(size => {
+                        const active = animationSize === size;
+                        return (
+                          <button
+                            key={size}
+                            type="button"
+                            onClick={() => setAnimationSize(size)}
+                            aria-pressed={active}
+                            className="two-dots-mobile-size-btn"
+                            data-active={active}
+                          >
+                            {size}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  {hasActiveFilters && (
+                    <div className="two-dots-mobile-expanded-footer">
+                      <button type="button" onClick={clearFilters} className="two-dots-mobile-clear-btn">
+                        clear filters
+                      </button>
+                    </div>
+                  )}
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
         </div>
 
         {/* List */}
@@ -619,20 +722,17 @@ export default function Home() {
                     </motion.div>
                   </motion.div>
 
-                  {/* Info */}
                   <div className="two-dots-row-info" style={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 24 }}>
-                    <div style={{ minWidth: 0 }}>
-                      <div>
-                        <div style={{ display: 'flex', alignItems: 'baseline', flexWrap: 'wrap', columnGap: 10, rowGap: 2 }}>
-                          <h2 style={{ fontSize: 16, fontWeight: 600, color: C.ink, textTransform: 'lowercase', margin: 0, fontFamily: 'Google Sans' }}>
-                            {spinner.name}
-                          </h2>
-                          <p style={{ fontSize: 14, color: C.muted, fontWeight: 300, margin: 0, textTransform: 'lowercase' }}>
-                            {spinner.description}
-                          </p>
-                        </div>
+                    <div className="two-dots-row-copy" style={{ minWidth: 0 }}>
+                      <div className="two-dots-row-title" style={{ display: 'flex', alignItems: 'baseline', flexWrap: 'wrap', columnGap: 10, rowGap: 2 }}>
+                        <h2 style={{ fontSize: 16, fontWeight: 600, color: C.ink, textTransform: 'lowercase', margin: 0, fontFamily: 'Google Sans' }}>
+                          {spinner.name}
+                        </h2>
+                        <p style={{ fontSize: 14, color: C.muted, fontWeight: 300, margin: 0, textTransform: 'lowercase' }}>
+                          {spinner.description}
+                        </p>
                       </div>
-                      <p style={{ fontSize: 12, color: C.muted, lineHeight: 1.5, margin: '3px 0 0', maxWidth: 620 }}>
+                      <p className="two-dots-row-usecase" style={{ fontSize: 12, color: C.muted, lineHeight: 1.5, margin: '3px 0 0', maxWidth: 620 }}>
                         <span style={{ color: C.ink, fontWeight: 600, textTransform: 'lowercase' }}>
                           best for {displayedUseCase === 'loading' ? 'loading' : 'agent thinking'} ·{' '}
                         </span>
@@ -643,13 +743,14 @@ export default function Home() {
                     <div className="two-dots-row-actions" style={{ flexShrink: 0, display: 'flex', alignItems: 'center', gap: 8 }}>
                       <button
                         type="button"
+                        className="two-dots-action-btn two-dots-code-btn"
                         data-testid={`button-view-code-${spinner.name}`}
                         onClick={() => setExpandedCode(current => current === spinner.name ? null : spinner.name)}
                         aria-expanded={expandedCode === spinner.name}
                         aria-controls={`code-${spinner.name}`}
                         style={{
                           display: 'inline-flex', alignItems: 'center', gap: 6,
-                          height: 36, padding: '0 10px', borderRadius: 8, border: `1px solid ${C.border}`,
+                          width: 'auto', height: 36, padding: '0 10px', borderRadius: 8, border: `1px solid ${C.border}`,
                           background: expandedCode === spinner.name ? C.ink : '#fff',
                           color: expandedCode === spinner.name ? '#fff' : C.ink,
                           fontSize: 12, fontWeight: 600, fontFamily: 'Google Sans',
@@ -658,8 +759,9 @@ export default function Home() {
                         }}
                       >
                         <Code2 size={14} strokeWidth={2} />
-                        <span>view code</span>
+                        <span className="two-dots-view-code-label">view code</span>
                         <ChevronDown
+                          className="two-dots-view-code-chevron"
                           size={14}
                           strokeWidth={2}
                           style={{ transform: expandedCode === spinner.name ? 'rotate(180deg)' : 'rotate(0deg)', transition: 'transform 0.12s ease-out' }}
@@ -667,6 +769,7 @@ export default function Home() {
                       </button>
                       <button
                         type="button"
+                        className="two-dots-action-btn"
                         data-testid={`button-copy-${spinner.name}`}
                         onClick={() => handleCopy(spinner.name)}
                         aria-label={`Copy ${spinner.name} component code`}
@@ -678,36 +781,15 @@ export default function Home() {
                           background: copied === spinner.name ? '#f0faf4' : '#fff',
                           color: copied === spinner.name ? '#16a34a' : C.ink,
                           cursor: 'pointer',
-                          transition: 'background 0.12s ease-out, color 0.12s ease-out, border-color 0.12s ease-out',
-                        }}
-                        onMouseEnter={event => {
-                          if (copied !== spinner.name) {
-                            event.currentTarget.style.background = C.ink;
-                            event.currentTarget.style.color = '#fff';
-                            event.currentTarget.style.borderColor = C.ink;
-                          }
-                        }}
-                        onMouseLeave={event => {
-                          if (copied !== spinner.name) {
-                            event.currentTarget.style.background = '#fff';
-                            event.currentTarget.style.color = C.ink;
-                            event.currentTarget.style.borderColor = C.border;
-                          }
+                          transition: 'background 0.12s ease-out, border-color 0.12s ease-out, color 0.12s ease-out',
                         }}
                       >
-                        <motion.span
-                          key={copied === spinner.name ? 'copied' : 'copy'}
-                          initial={{ scale: 0.72, opacity: 0 }}
-                          animate={{ scale: 1, opacity: 1 }}
-                          transition={{ duration: 0.1, ease: 'easeOut' }}
-                          style={{ display: 'flex' }}
-                        >
-                          {copied === spinner.name ? <Check size={16} strokeWidth={2.7} /> : <Copy size={15} strokeWidth={2} />}
-                        </motion.span>
+                        {copied === spinner.name ? <Check size={16} strokeWidth={2.7} /> : <Copy size={15} strokeWidth={2} />}
                       </button>
                     </div>
                   </div>
                 </div>
+
                 <AnimatePresence initial={false}>
                   {expandedCode === spinner.name && (
                     <motion.section
@@ -746,119 +828,54 @@ export default function Home() {
                     </motion.section>
                   )}
                 </AnimatePresence>
-                </motion.div>
+              </motion.div>
               );
             })}
-
-            {filtered.length === 0 && (
-              <motion.div
-                initial={{ opacity: 0 }} animate={{ opacity: 1 }}
-                style={{ padding: '96px 24px', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', textAlign: 'center' }}
-              >
-                <div style={{ width: 56, height: 56, borderRadius: 12, background: C.pill, display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: 16 }}>
-                  <div style={{ width: 10, height: 10, borderRadius: '50%', background: '#d4d4d4' }} />
-                </div>
-                <h3 style={{ fontSize: 16, fontWeight: 500, color: C.ink, textTransform: 'lowercase', marginBottom: 8 }}>no animations found</h3>
-                <p style={{ fontSize: 14, color: C.muted, textTransform: 'lowercase' }}>try selecting a different mood to see more.</p>
-                {hasActiveFilters && (
-                  <button
-                    type="button"
-                    onClick={clearFilters}
-                    style={{
-                      marginTop: 16,
-                      padding: '8px 16px',
-                      borderRadius: 8,
-                      border: `1px solid ${C.border}`,
-                      background: '#fff',
-                      color: C.ink,
-                      fontSize: 14,
-                      fontWeight: 500,
-                      fontFamily: 'Google Sans',
-                      cursor: 'pointer',
-                    }}
-                  >
-                    clear filters
-                  </button>
-                )}
-              </motion.div>
-            )}
           </AnimatePresence>
+          {filtered.length === 0 && (
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              style={{
+                display: 'flex',
+                flexDirection: 'column',
+                alignItems: 'center',
+                justifyContent: 'center',
+                padding: '64px 24px',
+                textAlign: 'center',
+                color: C.muted,
+                fontFamily: 'Google Sans',
+              }}
+            >
+              <div style={{ width: 48, height: 48, borderRadius: '50%', background: C.borderMid, display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: 16 }}>
+                <SearchIcon />
+              </div>
+              <p style={{ fontSize: 15, margin: '0 0 4px', color: C.ink, fontWeight: 500 }}>no animations match these filters</p>
+              <p style={{ fontSize: 14, margin: '0 0 16px' }}>try clearing some to see more.</p>
+              <button
+                type="button"
+                onClick={clearFilters}
+                style={{
+                  border: 'none', background: C.ink, color: '#fff',
+                  padding: '8px 16px', borderRadius: 20, fontSize: 13, fontWeight: 500, fontFamily: 'Google Sans',
+                  cursor: 'pointer',
+                }}
+              >
+                clear filters
+              </button>
+            </motion.div>
+          )}
         </div>
       </main>
     </div>
   );
 }
 
-// ─── Nav item sub-component ───────────────────────────────────────────────────
-
-function NavItem({
-  active, onClick, icon, label, count,
-}: {
-  active: boolean;
-  onClick: () => void;
-  icon: React.ReactNode;
-  label: string;
-  count?: number;
-}) {
-  const [hovered, setHovered] = useState(false);
-
+function SearchIcon() {
   return (
-    <motion.button
-      type="button"
-      onClick={onClick}
-      onHoverStart={() => setHovered(true)}
-      onHoverEnd={() => setHovered(false)}
-      initial={false}
-      animate={{
-        backgroundColor: active || hovered ? 'rgba(255,255,255,0.1)' : 'rgba(255,255,255,0)',
-        color: active ? 'rgba(255,255,255,1)' : hovered ? 'rgba(255,255,255,0.78)' : 'rgba(255,255,255,0.58)',
-      }}
-      transition={{ duration: 0.18, ease: 'easeOut' }}
-      style={{
-        width: '100%', display: 'flex', alignItems: 'center', gap: 8,
-        padding: '8px 12px', borderRadius: 8, border: 'none',
-        fontWeight: 400,
-        fontSize: 14, fontFamily: 'Google Sans',
-        textTransform: 'lowercase', textAlign: 'left',
-        cursor: 'pointer',
-        marginBottom: 8,
-      }}
-    >
-      <span style={{
-        width: 16,
-        height: 16,
-        flexShrink: 0,
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-      }}>
-        {icon}
-      </span>
-      <span style={{ flex: 1 }}>{label}</span>
-      <AnimatePresence initial={false}>
-        {count !== undefined && (
-          <motion.span
-            initial={{ opacity: 0, scale: 0.85, width: 0 }}
-            animate={{ opacity: 1, scale: 1, width: 'auto' }}
-            exit={{ opacity: 0, scale: 0.85, width: 0 }}
-            transition={{ duration: 0.16, ease: 'easeOut' }}
-            style={{
-              overflow: 'hidden',
-              display: 'inline-flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              fontSize: 12,
-              fontWeight: 600,
-              background: 'rgba(255,255,255,0.1)',
-              color: 'rgba(255,255,255,0.82)',
-              padding: '4px 8px',
-               borderRadius: 4,
-            }}
-          >
-            {count}
-          </motion.span>
-        )}
-      </AnimatePresence>
-    </motion.button>
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <circle cx="11" cy="11" r="8" />
+      <path d="m21 21-4.3-4.3" />
+    </svg>
   );
 }
