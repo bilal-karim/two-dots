@@ -2,6 +2,10 @@
 
 A curated gallery of looping two-dot loading animations for designers and developers building AI and loading states.
 
+## Live demo
+
+[Open two dots](https://two-dots.replit.app)
+
 ## Highlights
 
 - 15 minimal, looping two-dot animations
