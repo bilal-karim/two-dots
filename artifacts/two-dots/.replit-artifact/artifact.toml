@@ -1,0 +1,28 @@
+kind = "web"
+previewPath = "/"
+title = "two dots"
+description = "A showcase of 10 playful, looping loading spinner animations where two dots interact with each other in distinct, character-driven ways. Designed for developers and designers who want delightful loading states for AI thinking or content loading moments."
+version = "1.0.0"
+id = "artifacts/two-dots"
+router = "path"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 20303
+
+[services.development]
+run = "pnpm --filter @workspace/two-dots run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/two-dots", "run", "build" ]
+serve = "static"
+publicDir = "artifacts/two-dots/dist/public"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "20303"
+BASE_PATH = "/"
