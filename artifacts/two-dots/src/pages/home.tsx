@@ -40,7 +40,7 @@ type Spinner = {
   tags: Tag[];
   useCases: UseCase[];
   useCaseNotes: Record<UseCase, string>;
-  Component: ComponentType;
+  Component: ComponentType<{ paused?: boolean }>;
 };
 
 const SPINNER_CODE: Record<string, string> = {
@@ -74,30 +74,26 @@ const ANIMATION_SIZES = [24, 32, 48, 64] as const;
 type AnimationSize = (typeof ANIMATION_SIZES)[number];
 const DEFAULT_ANIMATION_SIZE: AnimationSize = 32;
 const LOGO_DOT_SIZE = DEFAULT_ANIMATION_SIZE / 10;
-const LOGO_ANIMATION_CANVAS_SIZE = 144;
-const LOGO_ANIMATION_SCALE = 0.3;
-const LOGO_HOVER_SIZE = 48;
 const USE_CASES: Array<{ value: UseCase; label: string }> = [
   { value: 'loading', label: 'loading' },
   { value: 'thinking', label: 'agent thinking' },
 ];
-const LOGO_SPINNERS = SPINNERS;
 
 function TagIcon({ tag }: { tag: string }) {
-  const cls = 'opacity-60';
+  const cls = '';
   switch (tag) {
     case 'calm':     return <Minus size={14} className={cls} />;
     case 'playful':  return <Sparkles size={14} className={cls} />;
     case 'rhythmic': return <Activity size={14} className={cls} />;
     case 'tension':  return <Code2 size={14} className={cls} />;
-    default:         return <div style={{ width: 6, height: 6, borderRadius: '50%', background: 'currentColor', opacity: 0.6 }} />;
+    default:         return <div style={{ width: 6, height: 6, borderRadius: '50%', background: 'currentColor' }} />;
   }
 }
 
 function UseCaseIcon({ useCase }: { useCase: UseCase }) {
   return useCase === 'loading'
-    ? <LoaderCircle size={14} className="opacity-60" />
-    : <Bot size={14} className="opacity-60" />;
+    ? <LoaderCircle size={14} />
+    : <Bot size={14} />;
 }
 
 // Colours — raw hex so layout never breaks due to Tailwind v4 class detection
@@ -205,8 +201,8 @@ export default function Home() {
   const [copied,    setCopied]    = useState<string | null>(null);
   const [animationSize, setAnimationSize] = useState<AnimationSize>(DEFAULT_ANIMATION_SIZE);
   const [expandedCode, setExpandedCode] = useState<string | null>(null);
-  const [logoSpinner, setLogoSpinner] = useState<Spinner | null>(null);
   const [mobileFiltersExpanded, setMobileFiltersExpanded] = useState(false);
+  const [focusedSpinner, setFocusedSpinner] = useState<string | null>(null);
 
   const pillStripRef = useRef<HTMLDivElement>(null);
   const useCaseStripRef = useRef<HTMLDivElement>(null);
@@ -265,13 +261,6 @@ export default function Home() {
     setActiveTag(null);
     setActiveUseCase(null);
   };
-  const LogoSpinner = logoSpinner?.Component;
-  const playRandomLogoSpinner = () => {
-    setLogoSpinner(current => {
-      const choices = LOGO_SPINNERS.filter(spinner => spinner.name !== current?.name);
-      return choices[Math.floor(Math.random() * choices.length)];
-    });
-  };
 
   return (
     <div className="two-dots-shell" style={{ minHeight: '100vh', display: 'flex', gap: 8, fontFamily: 'Google Sans', background: '#f4f4f4' }}>
@@ -295,81 +284,37 @@ export default function Home() {
 
         {/* Logo + tagline */}
         <div style={{ padding: '32px 24px 24px' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 16 }}>
+          <div className="two-dots-brand" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
             {/* Logo mark */}
-            <motion.div
-              initial={false}
-              animate={{
-                width: LogoSpinner ? LOGO_HOVER_SIZE : 32,
-                height: LogoSpinner ? LOGO_HOVER_SIZE : 32,
-                borderRadius: LogoSpinner ? 12 : 8,
-              }}
-              transition={{ type: 'spring', stiffness: 420, damping: 30 }}
-              aria-label="Preview a random two dots animation"
-              tabIndex={0}
+            <div
+              aria-hidden="true"
               style={{
-              width: 32, height: 32, borderRadius: 8,
-              background: '#fff', color: C.ink, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 4,
-              boxShadow: '0 2px 8px rgba(0,0,0,0.24)',
-              position: 'relative',
-              overflow: 'hidden',
-              cursor: 'pointer',
-            }}
-              onMouseEnter={playRandomLogoSpinner}
-              onMouseLeave={() => setLogoSpinner(null)}
-              onFocus={playRandomLogoSpinner}
-              onBlur={() => setLogoSpinner(null)}
+                width: 32,
+                height: 32,
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: LOGO_DOT_SIZE / 2,
+              }}
             >
-              <AnimatePresence mode="wait" initial={false}>
-                {LogoSpinner ? (
-                  <motion.div
-                    key={logoSpinner?.name}
-                    initial={{ opacity: 0 }}
-                    animate={{ opacity: 1 }}
-                    exit={{ opacity: 0 }}
-                    transition={{ duration: 0.18, ease: 'easeOut' }}
-                    style={{
-                      width: LOGO_ANIMATION_CANVAS_SIZE,
-                      height: LOGO_ANIMATION_CANVAS_SIZE,
-                      position: 'absolute',
-                      inset: 0,
-                      margin: 'auto',
-                      transform: `scale(${LOGO_ANIMATION_SCALE})`,
-                      transformOrigin: 'center',
-                    }}
-                  >
-                    <div style={{ width: 80, height: 80, position: 'absolute', inset: 0, margin: 'auto' }}>
-                      <LogoSpinner />
-                    </div>
-                  </motion.div>
-                ) : (
-                  <motion.div
-                    key="two-dots"
-                    initial={{ opacity: 0, scale: 1 }}
-                    animate={{ opacity: 1, scale: 1 }}
-                    exit={{ opacity: 0, scale: 1 }}
-                    transition={{ duration: 0.16, ease: 'easeOut' }}
-                    style={{ display: 'flex', alignItems: 'center', gap: LOGO_DOT_SIZE / 2 }}
-                  >
-                    <div style={{ width: LOGO_DOT_SIZE, height: LOGO_DOT_SIZE, borderRadius: '50%', background: C.ink }} />
-                    <div style={{ width: LOGO_DOT_SIZE, height: LOGO_DOT_SIZE, borderRadius: '50%', background: C.ink }} />
-                  </motion.div>
-                )}
-              </AnimatePresence>
-            </motion.div>
-            <span style={{
-              fontSize: 20,
-              fontWeight: 700,
-              color: '#fff',
-              fontFamily: 'Google Sans',
-              WebkitTextStroke: '0.25px currentColor',
-            }}>
-              two dots
-            </span>
+              <div style={{ width: LOGO_DOT_SIZE, height: LOGO_DOT_SIZE, borderRadius: '50%', background: '#fff' }} />
+              <div style={{ width: LOGO_DOT_SIZE, height: LOGO_DOT_SIZE, borderRadius: '50%', background: '#fff' }} />
+            </div>
+            <div className="two-dots-brand-copy" style={{ display: 'flex', flexDirection: 'column', gap: 2, minWidth: 0 }}>
+              <span style={{
+                fontSize: 20,
+                fontWeight: 700,
+                color: '#fff',
+                fontFamily: 'Google Sans',
+                WebkitTextStroke: '0.25px currentColor',
+              }}>
+                two dots
+              </span>
+              <p style={{ fontSize: 14, color: 'rgba(255,255,255,0.66)', lineHeight: 1.45, fontWeight: 300, margin: 0 }}>
+                a curated collection of minimal, expressive loading states.
+              </p>
+            </div>
           </div>
-          <p style={{ fontSize: 14, color: 'rgba(255,255,255,0.66)', lineHeight: 1.6, fontWeight: 300 }}>
-            a curated collection of minimal, expressive loading states.
-          </p>
         </div>
 
         {/* Filter nav */}
@@ -378,14 +323,14 @@ export default function Home() {
           className="two-dots-sidebar-nav no-scrollbar"
         >
           <div style={{ fontSize: 12, fontWeight: 600, textTransform: 'uppercase', color: 'rgba(255,255,255,0.52)', padding: '8px 0', marginTop: 0 }}>
-            choose a feeling
+            style
           </div>
 
           {/* All animations */}
           <NavItem
             active={activeTag === null && activeUseCase === null}
             onClick={clearFilters}
-            icon={<div style={{ width: 7, height: 7, borderRadius: '50%', background: 'currentColor', opacity: 0.6 }} />}
+            icon={<div style={{ width: 7, height: 7, borderRadius: '50%', background: 'currentColor' }} />}
             label="all animations"
             count={SPINNERS.length}
           />
@@ -402,12 +347,12 @@ export default function Home() {
           ))}
 
           <div style={{ fontSize: 12, fontWeight: 600, textTransform: 'uppercase', color: 'rgba(255,255,255,0.52)', padding: '20px 0 8px' }}>
-            use it for
+            purpose
           </div>
           <NavItem
             active={activeUseCase === null}
             onClick={() => setActiveUseCase(null)}
-            icon={<div style={{ width: 7, height: 7, borderRadius: '50%', background: 'currentColor', opacity: 0.6 }} />}
+            icon={<div style={{ width: 7, height: 7, borderRadius: '50%', background: 'currentColor' }} />}
             label="all use cases"
             count={SPINNERS.length}
           />
@@ -423,7 +368,7 @@ export default function Home() {
           ))}
 
           <div style={{ fontSize: 12, fontWeight: 600, textTransform: 'uppercase', color: 'rgba(255,255,255,0.52)', padding: '20px 0 8px' }}>
-            preview size
+            size
           </div>
           <div
             role="group"
@@ -432,7 +377,7 @@ export default function Home() {
               display: 'grid',
               gridTemplateColumns: 'repeat(4, minmax(0, 1fr))',
               width: '100%',
-              gap: 4,
+              gap: 8,
             }}
           >
             {ANIMATION_SIZES.map(size => {
@@ -443,6 +388,8 @@ export default function Home() {
                   type="button"
                   aria-label={`${size} by ${size} pixels`}
                   aria-pressed={active}
+                  data-active={active}
+                  className="two-dots-size-btn"
                   onClick={() => setAnimationSize(size)}
                   initial={false}
                   animate={{ color: active ? C.ink : 'rgba(255,255,255,0.64)' }}
@@ -594,7 +541,7 @@ export default function Home() {
               >
                 <div className="two-dots-mobile-expanded-filters">
                   <div className="two-dots-mobile-expanded-section">
-                    <span className="two-dots-mobile-expanded-label">use it for</span>
+                    <span className="two-dots-mobile-expanded-label">purpose</span>
                     <div ref={useCaseStripRef} className="two-dots-mobile-usecase-pills no-scrollbar">
                       {([{ value: null, label: 'all use cases' }, ...USE_CASES] as { value: UseCase | null; label: string }[]).map(({ value, label }) => {
                         const active = activeUseCase === value;
@@ -625,7 +572,7 @@ export default function Home() {
                   </div>
 
                   <div className="two-dots-mobile-expanded-section">
-                    <span className="two-dots-mobile-expanded-label">preview size</span>
+                    <span className="two-dots-mobile-expanded-label">size</span>
                     <div className="two-dots-mobile-size-group">
                       {ANIMATION_SIZES.map(size => {
                         const active = animationSize === size;
@@ -673,7 +620,7 @@ export default function Home() {
                 exit={{ opacity: 0, scale: 0.98, transition: { duration: 0.18 } }}
                 transition={{ duration: 0.35, delay: i * 0.04, ease: [0.23, 1, 0.32, 1] }}
                 data-testid={`card-spinner-${spinner.name}`}
-                className="group"
+                className="group two-dots-spinner-row"
                 style={{
                    display: 'block',
                    padding: 24,
@@ -683,9 +630,11 @@ export default function Home() {
                   cursor: 'default',
                 }}
                 onMouseEnter={event => {
+                  setFocusedSpinner(spinner.name);
                   event.currentTarget.style.backgroundColor = '#fcfcfc';
                 }}
                 onMouseLeave={event => {
+                  setFocusedSpinner(null);
                   event.currentTarget.style.backgroundColor = 'transparent';
                 }}
               >
@@ -693,6 +642,7 @@ export default function Home() {
                   {/* Animation stage */}
                   <motion.div
                     className="two-dots-stage"
+                    data-spinner-preview={spinner.name}
                     initial={false}
                     animate={{ width: stageSize, height: stageSize }}
                     transition={{ type: 'spring', stiffness: 360, damping: 30 }}
@@ -718,22 +668,22 @@ export default function Home() {
                         transformOrigin: 'center',
                       }}
                     >
-                      <spinner.Component />
+                      <spinner.Component paused={focusedSpinner !== null && focusedSpinner !== spinner.name} />
                     </motion.div>
                   </motion.div>
 
                   <div className="two-dots-row-info" style={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 24 }}>
                     <div className="two-dots-row-copy" style={{ minWidth: 0 }}>
-                      <div className="two-dots-row-title" style={{ display: 'flex', alignItems: 'baseline', flexWrap: 'wrap', columnGap: 10, rowGap: 2 }}>
+                      <div className="two-dots-row-title" style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', columnGap: 10, rowGap: 2 }}>
                         <h2 style={{ fontSize: 16, fontWeight: 600, color: C.ink, textTransform: 'lowercase', margin: 0, fontFamily: 'Google Sans' }}>
                           {spinner.name}
                         </h2>
-                        <p style={{ fontSize: 14, color: C.muted, fontWeight: 300, margin: 0, textTransform: 'lowercase' }}>
+                        <p className="two-dots-row-description" style={{ fontSize: 14, color: C.muted, fontWeight: 300, margin: 0, textTransform: 'lowercase' }}>
                           {spinner.description}
                         </p>
                       </div>
                       <p className="two-dots-row-usecase" style={{ fontSize: 12, color: C.muted, lineHeight: 1.5, margin: '3px 0 0', maxWidth: 620 }}>
-                        <span style={{ color: C.ink, fontWeight: 600, textTransform: 'lowercase' }}>
+                        <span style={{ color: C.ink, fontWeight: 500, textTransform: 'lowercase' }}>
                           best for {displayedUseCase === 'loading' ? 'loading' : 'agent thinking'} ·{' '}
                         </span>
                         {spinner.useCaseNotes[displayedUseCase]}
@@ -745,12 +695,13 @@ export default function Home() {
                         type="button"
                         className="two-dots-action-btn two-dots-code-btn"
                         data-testid={`button-view-code-${spinner.name}`}
+                        data-expanded={expandedCode === spinner.name}
                         onClick={() => setExpandedCode(current => current === spinner.name ? null : spinner.name)}
                         aria-expanded={expandedCode === spinner.name}
                         aria-controls={`code-${spinner.name}`}
                         style={{
                           display: 'inline-flex', alignItems: 'center', gap: 6,
-                          width: 'auto', height: 36, padding: '0 10px', borderRadius: 8, border: `1px solid ${C.border}`,
+                          width: 'auto', height: 36, padding: '0 10px', borderRadius: 8, border: '1px solid rgba(0,0,0,0.14)',
                           background: expandedCode === spinner.name ? C.ink : '#fff',
                           color: expandedCode === spinner.name ? '#fff' : C.ink,
                           fontSize: 12, fontWeight: 600, fontFamily: 'Google Sans',
@@ -769,15 +720,16 @@ export default function Home() {
                       </button>
                       <button
                         type="button"
-                        className="two-dots-action-btn"
+                        className="two-dots-action-btn two-dots-copy-btn"
                         data-testid={`button-copy-${spinner.name}`}
+                        data-copied={copied === spinner.name}
                         onClick={() => handleCopy(spinner.name)}
                         aria-label={`Copy ${spinner.name} component code`}
                         title={copied === spinner.name ? 'Code copied' : 'Copy code'}
                         style={{
                           width: 36, height: 36, flexShrink: 0,
                           display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
-                          padding: 0, borderRadius: 8, border: `1px solid ${copied === spinner.name ? 'rgba(22,163,74,0.25)' : C.border}`,
+                          padding: 0, borderRadius: 8, border: `1px solid ${copied === spinner.name ? 'rgba(22,163,74,0.35)' : 'rgba(0,0,0,0.14)'}`,
                           background: copied === spinner.name ? '#f0faf4' : '#fff',
                           color: copied === spinner.name ? '#16a34a' : C.ink,
                           cursor: 'pointer',
