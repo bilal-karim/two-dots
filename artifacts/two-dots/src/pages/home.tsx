@@ -73,7 +73,6 @@ const ALL_TAGS: Tag[] = ['calm', 'playful', 'rhythmic', 'tension'];
 const ANIMATION_SIZES = [24, 32, 48, 64] as const;
 type AnimationSize = (typeof ANIMATION_SIZES)[number];
 const DEFAULT_ANIMATION_SIZE: AnimationSize = 32;
-const LOGO_DOT_SIZE = DEFAULT_ANIMATION_SIZE / 10;
 const USE_CASES: Array<{ value: UseCase; label: string }> = [
   { value: 'loading', label: 'loading' },
   { value: 'thinking', label: 'agent thinking' },
@@ -285,21 +284,6 @@ export default function Home() {
         {/* Logo + tagline */}
         <div style={{ padding: '32px 24px 24px' }}>
           <div className="two-dots-brand" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            {/* Logo mark */}
-            <div
-              aria-hidden="true"
-              style={{
-                width: 32,
-                height: 32,
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                gap: LOGO_DOT_SIZE / 2,
-              }}
-            >
-              <div style={{ width: LOGO_DOT_SIZE, height: LOGO_DOT_SIZE, borderRadius: '50%', background: '#fff' }} />
-              <div style={{ width: LOGO_DOT_SIZE, height: LOGO_DOT_SIZE, borderRadius: '50%', background: '#fff' }} />
-            </div>
             <div className="two-dots-brand-copy" style={{ display: 'flex', flexDirection: 'column', gap: 2, minWidth: 0 }}>
               <span style={{
                 fontSize: 20,

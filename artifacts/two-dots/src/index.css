@@ -137,26 +137,7 @@
 }
 
 @media (min-width: 701px) {
-  .two-dots-brand {
-    display: grid !important;
-    grid-template-columns: 32px minmax(0, 1fr);
-    column-gap: 8px;
-    row-gap: 16px;
-    align-items: center !important;
-  }
-
-  .two-dots-brand-copy {
-    display: contents !important;
-  }
-
-  .two-dots-brand-copy > span {
-    grid-column: 2;
-    grid-row: 1;
-  }
-
   .two-dots-brand-copy > p {
-    grid-column: 1 / -1;
-    grid-row: 2;
     line-height: 1.6 !important;
   }
 }
