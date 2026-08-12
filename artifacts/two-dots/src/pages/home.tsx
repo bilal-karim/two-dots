@@ -1,6 +1,6 @@
-import { useCallback, useState, type ComponentType } from 'react';
+import { useCallback, useEffect, useRef, useState, type ComponentType, type ReactNode } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { Activity, Check, Code2, Copy, Minus, Sparkles } from 'lucide-react';
+import { Activity, Bot, Check, ChevronDown, Code2, Copy, LoaderCircle, Minus, Sparkles } from 'lucide-react';
 import Chase from '@/spinners/chase';
 import Shy from '@/spinners/shy';
 import Gravity from '@/spinners/gravity';
@@ -33,7 +33,15 @@ import pendulumCode from '@/spinners/pendulum.tsx?raw';
 import skipCode from '@/spinners/skip.tsx?raw';
 
 type Tag = 'calm' | 'playful' | 'rhythmic' | 'tension';
-type Spinner = { name: string; description: string; tags: Tag[]; Component: ComponentType };
+type UseCase = 'loading' | 'thinking';
+type Spinner = {
+  name: string;
+  description: string;
+  tags: Tag[];
+  useCases: UseCase[];
+  useCaseNotes: Record<UseCase, string>;
+  Component: ComponentType;
+};
 
 const SPINNER_CODE: Record<string, string> = {
   chase: chaseCode, shy: shyCode, gravity: gravityCode,
@@ -44,29 +52,33 @@ const SPINNER_CODE: Record<string, string> = {
 };
 
 const SPINNERS: Spinner[] = [
-  { name: 'chase',     description: 'always closing, never catching',   tags: ['rhythmic', 'tension'],  Component: Chase     },
-  { name: 'shy',       description: 'almost, almost — nope',            tags: ['playful', 'calm'],      Component: Shy       },
-  { name: 'gravity',   description: 'what goes up...',                  tags: ['tension', 'rhythmic'],  Component: Gravity   },
-  { name: 'orbit',     description: 'one anchor, one explorer',         tags: ['calm', 'rhythmic'],     Component: Orbit     },
-  { name: 'telepathy', description: 'connected without touching',       tags: ['calm'],                 Component: Telepathy },
-  { name: 'tug',       description: 'the space between you has weight', tags: ['tension', 'playful'],   Component: Tug       },
-  { name: 'heartbeat', description: 'lub-dub, pause, repeat',           tags: ['rhythmic', 'tension'],  Component: Heartbeat },
-  { name: 'jazz',      description: 'off-beat but in sync',             tags: ['playful', 'rhythmic'],  Component: Jazz      },
-  { name: 'mirror',    description: 'your move',                        tags: ['calm'],                 Component: Mirror    },
-  { name: 'breathe',   description: 'in. out. still here.',             tags: ['calm'],                 Component: Breathe   },
-  { name: 'magnetic',  description: 'repel, resist, snap',              tags: ['tension'],              Component: Magnetic  },
-  { name: 'wobble',    description: 'uncertain but together',           tags: ['playful'],              Component: Wobble    },
-  { name: 'relay',     description: 'one fades so the other can shine', tags: ['rhythmic', 'calm'],     Component: Relay     },
-  { name: 'pendulum',  description: 'tick. tock. watching.',            tags: ['rhythmic', 'tension'],  Component: Pendulum  },
-  { name: 'skip',      description: 'gravity is a suggestion',          tags: ['playful', 'rhythmic'],  Component: Skip      },
+  { name: 'chase', description: 'always closing, never catching', tags: ['rhythmic', 'tension'], useCases: ['thinking'], useCaseNotes: { loading: 'refreshing a list while the next result is nearly ready.', thinking: 'an agent is searching several paths before committing.' }, Component: Chase },
+  { name: 'shy', description: 'almost, almost — nope', tags: ['playful', 'calm'], useCases: ['loading'], useCaseNotes: { loading: 'a small UI element is waiting for a brief response.', thinking: 'an agent is considering an answer before it speaks.' }, Component: Shy },
+  { name: 'gravity', description: 'what goes up...', tags: ['tension', 'rhythmic'], useCases: ['thinking'], useCaseNotes: { loading: 'a result is assembling after a short, visible wait.', thinking: 'an agent is working through a harder, multi-step task.' }, Component: Gravity },
+  { name: 'orbit', description: 'one anchor, one explorer', tags: ['calm', 'rhythmic'], useCases: ['loading'], useCaseNotes: { loading: 'background content is syncing without interrupting the flow.', thinking: 'an agent is circling the context for the right next move.' }, Component: Orbit },
+  { name: 'telepathy', description: 'connected without touching', tags: ['calm'], useCases: ['loading', 'thinking'], useCaseNotes: { loading: 'two connected surfaces are catching up in the background.', thinking: 'an agent is connecting signals across your request.' }, Component: Telepathy },
+  { name: 'tug', description: 'the space between you has weight', tags: ['tension', 'playful'], useCases: ['thinking'], useCaseNotes: { loading: 'a handoff is in progress between two pieces of work.', thinking: 'an agent is weighing two possible directions.' }, Component: Tug },
+  { name: 'heartbeat', description: 'lub-dub, pause, repeat', tags: ['rhythmic', 'tension'], useCases: ['loading', 'thinking'], useCaseNotes: { loading: 'a live update is arriving in a steady rhythm.', thinking: 'an agent is checking in as it works through the task.' }, Component: Heartbeat },
+  { name: 'jazz', description: 'off-beat but in sync', tags: ['playful', 'rhythmic'], useCases: ['thinking'], useCaseNotes: { loading: 'a playful product moment has a short delay.', thinking: 'an agent is exploring ideas with creative energy.' }, Component: Jazz },
+  { name: 'mirror', description: 'your move', tags: ['calm'], useCases: ['loading'], useCaseNotes: { loading: 'a response is mirroring a change elsewhere in the interface.', thinking: 'an agent is reflecting on what you just shared.' }, Component: Mirror },
+  { name: 'breathe', description: 'in. out. still here.', tags: ['calm'], useCases: ['loading', 'thinking'], useCaseNotes: { loading: 'a calm wait keeps the interface feeling unhurried.', thinking: 'an agent is pausing to formulate a thoughtful response.' }, Component: Breathe },
+  { name: 'magnetic', description: 'repel, resist, snap', tags: ['tension'], useCases: ['thinking'], useCaseNotes: { loading: 'a stronger action is settling into place.', thinking: 'an agent is closing in on a decisive next step.' }, Component: Magnetic },
+  { name: 'wobble', description: 'uncertain but together', tags: ['playful'], useCases: ['loading'], useCaseNotes: { loading: 'a lightweight interaction is resolving with personality.', thinking: 'an agent is testing an idea before it settles.' }, Component: Wobble },
+  { name: 'relay', description: 'one fades so the other can shine', tags: ['rhythmic', 'calm'], useCases: ['loading', 'thinking'], useCaseNotes: { loading: 'background work is moving smoothly from one step to the next.', thinking: 'an agent is handing work between connected steps.' }, Component: Relay },
+  { name: 'pendulum', description: 'tick. tock. watching.', tags: ['rhythmic', 'tension'], useCases: ['thinking'], useCaseNotes: { loading: 'a recurring task is moving through a predictable wait.', thinking: 'an agent is comparing options back and forth.' }, Component: Pendulum },
+  { name: 'skip', description: 'gravity is a suggestion', tags: ['playful', 'rhythmic'], useCases: ['loading'], useCaseNotes: { loading: 'a fast, casual update is about to land.', thinking: 'an agent is moving quickly through a simple request.' }, Component: Skip },
 ];
 
 const ALL_TAGS: Tag[] = ['calm', 'playful', 'rhythmic', 'tension'];
 const ANIMATION_SIZES = [24, 32, 48, 64] as const;
 type AnimationSize = (typeof ANIMATION_SIZES)[number];
-const LOGO_SPINNERS = SPINNERS.filter(spinner =>
-  ['jazz', 'magnetic'].includes(spinner.name),
-);
+const DEFAULT_ANIMATION_SIZE: AnimationSize = 32;
+const LOGO_DOT_SIZE = DEFAULT_ANIMATION_SIZE / 10;
+const USE_CASES: Array<{ value: UseCase; label: string }> = [
+  { value: 'loading', label: 'loading' },
+  { value: 'thinking', label: 'agent thinking' },
+];
+const LOGO_SPINNERS = SPINNERS;
 
 function TagIcon({ tag }: { tag: string }) {
   const cls = 'opacity-60';
@@ -77,6 +89,12 @@ function TagIcon({ tag }: { tag: string }) {
     case 'tension':  return <Code2 size={14} className={cls} />;
     default:         return <div style={{ width: 6, height: 6, borderRadius: '50%', background: 'currentColor', opacity: 0.6 }} />;
   }
+}
+
+function UseCaseIcon({ useCase }: { useCase: UseCase }) {
+  return useCase === 'loading'
+    ? <LoaderCircle size={14} className="opacity-60" />
+    : <Bot size={14} className="opacity-60" />;
 }
 
 // Colours — raw hex so layout never breaks due to Tailwind v4 class detection
@@ -92,25 +110,83 @@ const C = {
   activeNav: '#ffffff',
 } as const;
 
+const TSX_TOKEN_PATTERN = /\/\*[\s\S]*?\*\/|\/\/.*$|`(?:\\.|[^`])*`|"(?:\\.|[^"])*"|'(?:\\.|[^'])*'|<\/?[A-Za-z][\w.:-]*|\b(?:import|from|export|default|function|return|const|let|var|as|type|interface|if|else|for|while|new|async|await)\b|\b(?:true|false|null|undefined|Infinity)\b|\b[A-Za-z_$][\w$]*(?=\s*[:=])|\b\d+(?:\.\d+)?\b/gm;
+
+function tokenColor(token: string) {
+  if (token.startsWith('//') || token.startsWith('/*')) return '#75808d';
+  if (token.startsWith('"') || token.startsWith("'") || token.startsWith('`')) return '#a5d6ff';
+  if (token.startsWith('<')) return '#7dd3fc';
+  if (/^(import|from|export|default|function|return|const|let|var|as|type|interface|if|else|for|while|new|async|await)$/.test(token)) return '#c792ea';
+  if (/^(true|false|null|undefined|Infinity)$/.test(token)) return '#ffcb6b';
+  if (/^\d/.test(token)) return '#b5cea8';
+  return '#9cdcfe';
+}
+
+function highlightTsx(source: string): ReactNode[] {
+  const highlighted: ReactNode[] = [];
+  let lastIndex = 0;
+
+  for (const match of source.matchAll(TSX_TOKEN_PATTERN)) {
+    const token = match[0];
+    const start = match.index ?? 0;
+    if (start > lastIndex) highlighted.push(source.slice(lastIndex, start));
+    highlighted.push(
+      <span key={`${start}-${token}`} style={{ color: tokenColor(token) }}>
+        {token}
+      </span>,
+    );
+    lastIndex = start + token.length;
+  }
+
+  if (lastIndex < source.length) highlighted.push(source.slice(lastIndex));
+  return highlighted;
+}
+
 export default function Home() {
   const [activeTag, setActiveTag] = useState<Tag | null>(null);
+  const [activeUseCase, setActiveUseCase] = useState<UseCase | null>(null);
   const [copied,    setCopied]    = useState<string | null>(null);
-  const [animationSize, setAnimationSize] = useState<AnimationSize>(48);
+  const [animationSize, setAnimationSize] = useState<AnimationSize>(DEFAULT_ANIMATION_SIZE);
+  const [expandedCode, setExpandedCode] = useState<string | null>(null);
   const [logoSpinner, setLogoSpinner] = useState<Spinner | null>(null);
+
+  const pillStripRef = useRef<HTMLDivElement>(null);
+
+  // Scroll the active pill into view whenever activeTag changes (mobile strip)
+  useEffect(() => {
+    const strip = pillStripRef.current;
+    if (!strip) return;
+    const active = strip.querySelector<HTMLButtonElement>('[aria-pressed="true"]');
+    if (!active) return;
+    const stripLeft = strip.getBoundingClientRect().left;
+    const pillLeft  = active.getBoundingClientRect().left;
+    const pillRight = pillLeft + active.offsetWidth;
+    const stripRight = stripLeft + strip.clientWidth;
+    const padding = 16; // match the strip's horizontal padding
+    if (pillLeft < stripLeft + padding) {
+      strip.scrollBy({ left: pillLeft - stripLeft - padding, behavior: 'smooth' });
+    } else if (pillRight > stripRight - padding) {
+      strip.scrollBy({ left: pillRight - stripRight + padding, behavior: 'smooth' });
+    }
+  }, [activeTag]);
 
   const handleCopy = useCallback(async (name: string) => {
     try {
       await navigator.clipboard.writeText(SPINNER_CODE[name]);
       setCopied(name);
-      setTimeout(() => setCopied(null), 2000);
+      setTimeout(() => setCopied(null), 1500);
     } catch { /* clipboard unavailable */ }
   }, []);
 
-  const filtered = activeTag ? SPINNERS.filter(spinner => spinner.tags.includes(activeTag)) : SPINNERS;
+  const filtered = SPINNERS.filter(spinner =>
+    (!activeTag || spinner.tags.includes(activeTag)) &&
+    (!activeUseCase || spinner.useCases.includes(activeUseCase)),
+  );
   const stageSize = animationSize * 2;
-  const hasActiveFilters = activeTag !== null;
+  const hasActiveFilters = activeTag !== null || activeUseCase !== null;
   const clearFilters = () => {
     setActiveTag(null);
+    setActiveUseCase(null);
   };
   const LogoSpinner = logoSpinner?.Component;
   const playRandomLogoSpinner = () => {
@@ -121,12 +197,12 @@ export default function Home() {
   };
 
   return (
-    <div style={{ minHeight: '100vh', display: 'flex', gap: 8, fontFamily: 'Google Sans', background: '#f4f4f4' }}>
+    <div className="two-dots-shell" style={{ minHeight: '100vh', display: 'flex', gap: 8, fontFamily: 'Google Sans', background: '#f4f4f4' }}>
 
       {/* ─── Sidebar ─── */}
-      <aside style={{
+      <aside className="two-dots-sidebar" style={{
         width: 272,
-        minWidth: 300,
+        minWidth: 272,
         height: 'calc(100vh - 16px)',
         position: 'sticky',
         top: 8,
@@ -163,7 +239,15 @@ export default function Home() {
                     animate={{ opacity: 1 }}
                     exit={{ opacity: 0 }}
                     transition={{ duration: 0.18, ease: 'easeOut' }}
-                    style={{ width: 80, height: 80, position: 'absolute' }}
+                    style={{
+                      width: 80,
+                      height: 80,
+                      position: 'absolute',
+                      inset: 0,
+                      margin: 'auto',
+                      transform: 'scale(0.4)',
+                      transformOrigin: 'center',
+                    }}
                   >
                     <LogoSpinner />
                   </motion.div>
@@ -174,10 +258,10 @@ export default function Home() {
                     animate={{ opacity: 1, scale: 1 }}
                     exit={{ opacity: 0, scale: 1 }}
                     transition={{ duration: 0.16, ease: 'easeOut' }}
-                    style={{ display: 'flex', alignItems: 'center', gap: 4 }}
+                    style={{ display: 'flex', alignItems: 'center', gap: LOGO_DOT_SIZE / 2 }}
                   >
-                    <div style={{ width: 8, height: 8, borderRadius: '50%', background: C.ink }} />
-                    <div style={{ width: 8, height: 8, borderRadius: '50%', background: C.ink }} />
+                    <div style={{ width: LOGO_DOT_SIZE, height: LOGO_DOT_SIZE, borderRadius: '50%', background: C.ink }} />
+                    <div style={{ width: LOGO_DOT_SIZE, height: LOGO_DOT_SIZE, borderRadius: '50%', background: C.ink }} />
                   </motion.div>
                 )}
               </AnimatePresence>
@@ -198,15 +282,18 @@ export default function Home() {
         </div>
 
         {/* Filter nav */}
-        <nav style={{ flex: 1, padding: '0 24px', overflowY: 'auto' }} className="no-scrollbar">
+        <nav
+          style={{ flex: 1, padding: '0 24px', overflowY: 'auto' }}
+          className="two-dots-sidebar-nav no-scrollbar"
+        >
           <div style={{ fontSize: 12, fontWeight: 600, textTransform: 'uppercase', color: 'rgba(255,255,255,0.52)', padding: '8px 0', marginTop: 0 }}>
             choose a feeling
           </div>
 
           {/* All animations */}
           <NavItem
-            active={activeTag === null}
-            onClick={() => setActiveTag(null)}
+            active={activeTag === null && activeUseCase === null}
+            onClick={clearFilters}
             icon={<div style={{ width: 7, height: 7, borderRadius: '50%', background: 'currentColor', opacity: 0.6 }} />}
             label="all animations"
             count={SPINNERS.length}
@@ -222,19 +309,121 @@ export default function Home() {
               count={SPINNERS.filter(spinner => spinner.tags.includes(tag)).length}
             />
           ))}
+
+          <div style={{ fontSize: 12, fontWeight: 600, textTransform: 'uppercase', color: 'rgba(255,255,255,0.52)', padding: '20px 0 8px' }}>
+            use it for
+          </div>
+          <NavItem
+            active={activeUseCase === null}
+            onClick={() => setActiveUseCase(null)}
+            icon={<div style={{ width: 7, height: 7, borderRadius: '50%', background: 'currentColor', opacity: 0.6 }} />}
+            label="all use cases"
+            count={SPINNERS.length}
+          />
+          {USE_CASES.map(option => (
+            <NavItem
+              key={option.value}
+              active={activeUseCase === option.value}
+              onClick={() => setActiveUseCase(option.value)}
+              icon={<UseCaseIcon useCase={option.value} />}
+              label={option.label}
+              count={SPINNERS.filter(spinner => spinner.useCases.includes(option.value)).length}
+            />
+          ))}
+
+          <div style={{ fontSize: 12, fontWeight: 600, textTransform: 'uppercase', color: 'rgba(255,255,255,0.52)', padding: '20px 0 8px' }}>
+            preview size
+          </div>
+          <div
+            role="group"
+            aria-label="Animation size"
+            style={{
+              display: 'grid',
+              gridTemplateColumns: 'repeat(4, minmax(0, 1fr))',
+              width: '100%',
+              gap: 4,
+            }}
+          >
+            {ANIMATION_SIZES.map(size => {
+              const active = animationSize === size;
+              return (
+                <motion.button
+                  key={size}
+                  type="button"
+                  aria-label={`${size} by ${size} pixels`}
+                  aria-pressed={active}
+                  onClick={() => setAnimationSize(size)}
+                  initial={false}
+                  animate={{ color: active ? C.ink : 'rgba(255,255,255,0.64)' }}
+                  transition={{ duration: 0.12, ease: 'easeOut' }}
+                  style={{
+                    width: '100%',
+                    height: 32,
+                    padding: 0,
+                    border: 'none',
+                    borderRadius: 6,
+                    position: 'relative',
+                    zIndex: 1,
+                    background: 'transparent',
+                    fontSize: 12,
+                    fontWeight: active ? 600 : 500,
+                    fontFamily: 'Google Sans',
+                    cursor: 'pointer',
+                  }}
+                >
+                  {active && (
+                    <motion.span
+                      layoutId="animation-size-selection"
+                      transition={{ type: 'spring', stiffness: 520, damping: 34 }}
+                      style={{
+                        position: 'absolute',
+                        inset: 0,
+                        zIndex: 0,
+                        borderRadius: 6,
+                        background: '#fff',
+                        pointerEvents: 'none',
+                      }}
+                    />
+                  )}
+                  <span style={{ position: 'relative', zIndex: 1 }}>{size}</span>
+                </motion.button>
+              );
+            })}
+          </div>
+          {hasActiveFilters && (
+            <button
+              type="button"
+              onClick={clearFilters}
+              style={{
+                marginTop: 20,
+                border: 'none',
+                background: 'transparent',
+                color: 'rgba(255,255,255,0.7)',
+                padding: 0,
+                fontSize: 12,
+                fontFamily: 'Google Sans',
+                cursor: 'pointer',
+                textDecoration: 'underline',
+                textUnderlineOffset: 3,
+              }}
+            >
+              clear filters
+            </button>
+          )}
         </nav>
 
         {/* Sidebar footer */}
-        <div style={{ padding: 24, borderTop: '1px solid rgba(255,255,255,0.1)' }}>
+        <div className="two-dots-sidebar-footer" style={{ padding: 24, borderTop: '1px solid rgba(255,255,255,0.1)' }}>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 4, fontSize: 12, lineHeight: 1.5, color: 'rgba(255,255,255,0.52)' }}>
             <span>react · framer motion · tailwind css</span>
             <span>
               built by{' '}
               <a
+                className="two-dots-footer-link"
                 href="https://olive-almond.com/"
                 target="_blank"
                 rel="noopener noreferrer"
-                style={{ textDecoration: 'underline', textDecorationColor: 'rgba(255,255,255,0.38)', color: 'inherit' }}
+                style={{ textDecoration: 'underline', textDecorationColor: 'rgba(255,255,255,0.38)', color: 'inherit', transition: 'color 0.15s ease-out, text-decoration-color 0.15s ease-out' }}
               >
                 olive+almond
               </a>
@@ -245,7 +434,7 @@ export default function Home() {
 
       {/* ─── Main ─── */}
       <main
-        className="no-scrollbar"
+        className="two-dots-gallery no-scrollbar"
         style={{
           flex: 1,
           minWidth: 0,
@@ -261,106 +450,51 @@ export default function Home() {
         }}
       >
 
-        {/* Sticky top bar */}
-        <div style={{
-          position: 'sticky', top: 0, zIndex: 10,
-          background: 'rgba(255,255,255,0.85)',
-          backdropFilter: 'blur(16px)',
-          borderBottom: `1px solid ${C.borderMid}`,
-          padding: '16px 24px',
-          display: 'flex', alignItems: 'center',
-        }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 24 }}>
-            <div
-              role="group"
-              aria-label="Animation size"
-              style={{ display: 'flex', alignItems: 'center', gap: 8 }}
-            >
-            <span style={{ fontSize: 12, color: C.muted }}>size</span>
-            <div style={{
-              display: 'flex',
-              alignItems: 'center',
-              position: 'relative',
-              padding: 4,
-              gap: 4,
-              border: `1px solid ${C.border}`,
-              borderRadius: 8,
-              background: '#fff',
-            }}>
-              {ANIMATION_SIZES.map(size => {
-                const active = animationSize === size;
-                return (
-                  <motion.button
-                    key={size}
-                    type="button"
-                    aria-label={`${size} by ${size} pixels`}
-                    aria-pressed={active}
-                    onClick={() => setAnimationSize(size)}
-                    initial={false}
-                    animate={{ color: active ? '#fff' : C.muted, backgroundColor: 'transparent' }}
-                    transition={{ duration: 0.15, ease: 'easeOut' }}
-                    style={{
-                      minWidth: 32,
-                      height: 32,
-                      padding: '0 8px',
-                      border: 'none',
-                      borderRadius: 6,
-                      position: 'relative',
-                      zIndex: 1,
-                      background: 'transparent',
-                      fontSize: 12,
-                      fontWeight: active ? 600 : 500,
-                      fontFamily: 'Google Sans',
-                      cursor: 'pointer',
-                    }}
-                  >
-                    {active && (
-                      <motion.span
-                        layoutId="animation-size-selection"
-                        transition={{ type: 'spring', stiffness: 520, damping: 34 }}
-                        style={{
-                          position: 'absolute',
-                          inset: 0,
-                          zIndex: 0,
-                          borderRadius: 6,
-                          background: C.ink,
-                          pointerEvents: 'none',
-                        }}
-                      />
-                    )}
-                    <span style={{ position: 'relative', zIndex: 1 }}>{size}</span>
-                  </motion.button>
-                );
-              })}
-            </div>
-          </div>
-            {hasActiveFilters && (
+        {/* Mobile-only mood filter pill strip */}
+        <div ref={pillStripRef} className="two-dots-mobile-filters no-scrollbar" style={{ display: 'none' }}>
+          {([{ value: null, label: 'all' }, ...ALL_TAGS.map(t => ({ value: t as Tag | null, label: t }))] as { value: Tag | null; label: string }[]).map(({ value, label }) => {
+            const active = activeTag === value;
+            return (
               <button
+                key={label}
                 type="button"
-                onClick={clearFilters}
+                onClick={() => setActiveTag(value)}
+                aria-pressed={active}
                 style={{
-                  border: 'none',
-                  background: 'transparent',
-                  color: C.muted,
-                  padding: '4px 0',
+                  flexShrink: 0,
+                  height: 32,
+                  padding: '0 12px',
+                  border: `1px solid ${active ? C.ink : C.border}`,
+                  borderRadius: 20,
+                  background: active ? C.ink : '#fff',
+                  color: active ? '#fff' : C.pillText,
                   fontSize: 12,
+                  fontWeight: active ? 600 : 500,
                   fontFamily: 'Google Sans',
                   cursor: 'pointer',
-                  textDecoration: 'underline',
-                  textUnderlineOffset: 3,
+                  whiteSpace: 'nowrap',
+                  transition: 'background 0.14s ease-out, color 0.14s ease-out, border-color 0.14s ease-out',
                 }}
               >
-                clear filters
+                {label}
+                {value !== null && (
+                  <span style={{ opacity: 0.55, marginLeft: 4 }}>
+                    {SPINNERS.filter(s => s.tags.includes(value as Tag)).length}
+                  </span>
+                )}
               </button>
-            )}
-          </div>
+            );
+          })}
         </div>
 
         {/* List */}
         <div style={{ flex: 1, paddingBottom: 64 }}>
           <AnimatePresence mode="popLayout">
-            {filtered.map((spinner, i) => (
-              <motion.div
+            {filtered.map((spinner, i) => {
+              const displayedUseCase = activeUseCase ?? spinner.useCases[0];
+
+              return (
+                <motion.div
                 layout
                 key={spinner.name}
                 initial={{ opacity: 0, y: 20 }}
@@ -370,8 +504,8 @@ export default function Home() {
                 data-testid={`card-spinner-${spinner.name}`}
                 className="group"
                 style={{
-                  display: 'flex', alignItems: 'center', gap: 24,
-                  padding: '24px 24px',
+                   display: 'block',
+                   padding: 24,
                   borderBottom: `1px solid ${C.borderMid}`,
                   background: 'transparent',
                   transition: 'background-color 0.14s ease-out',
@@ -384,131 +518,169 @@ export default function Home() {
                   event.currentTarget.style.backgroundColor = 'transparent';
                 }}
               >
-                {/* Animation stage */}
-                <motion.div
-                  initial={false}
-                  animate={{ width: stageSize, height: stageSize }}
-                  transition={{ type: 'spring', stiffness: 360, damping: 30 }}
-                  style={{
-                    flexShrink: 0,
-                  borderRadius: 12,
-                  background: '#fff',
-                  border: `1px solid ${C.border}`,
-                  display: 'flex', alignItems: 'center', justifyContent: 'center',
-                  position: 'relative', overflow: 'hidden',
-                  transition: 'border-color 0.25s, box-shadow 0.25s',
-                  }}
-                >
+                <div className="two-dots-row-main" style={{ display: 'flex', alignItems: 'center', gap: 24 }}>
+                  {/* Animation stage */}
                   <motion.div
+                    className="two-dots-stage"
                     initial={false}
-                    animate={{ scale: animationSize / 80 }}
+                    animate={{ width: stageSize, height: stageSize }}
                     transition={{ type: 'spring', stiffness: 360, damping: 30 }}
                     style={{
-                      position: 'relative',
-                      zIndex: 1,
-                      width: 80,
-                      height: 80,
-                      transformOrigin: 'center',
+                      flexShrink: 0,
+                      borderRadius: 12,
+                      background: '#fff',
+                      border: `1px solid ${C.border}`,
+                      display: 'flex', alignItems: 'center', justifyContent: 'center',
+                      position: 'relative', overflow: 'hidden',
+                      transition: 'border-color 0.25s, box-shadow 0.25s',
                     }}
                   >
-                    <spinner.Component />
+                    <motion.div
+                      initial={false}
+                      animate={{ scale: animationSize / 80 }}
+                      transition={{ type: 'spring', stiffness: 360, damping: 30 }}
+                      style={{
+                        position: 'relative',
+                        zIndex: 1,
+                        width: 80,
+                        height: 80,
+                        transformOrigin: 'center',
+                      }}
+                    >
+                      <spinner.Component />
+                    </motion.div>
                   </motion.div>
-                </motion.div>
 
-                {/* Info */}
-                <div style={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 24 }}>
-                  <div>
-                    <h2 style={{ fontSize: 16, fontWeight: 600, color: C.ink, textTransform: 'lowercase', margin: 0, fontFamily: 'Google Sans' }}>
-                      {spinner.name}
-                    </h2>
-                    <p style={{ fontSize: 14, color: C.muted, fontWeight: 300, margin: '8px 0 16px', textTransform: 'lowercase' }}>
-                      {spinner.description}
-                    </p>
-                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-                      {spinner.tags.map(tag => (
-                          <button
-                            key={tag}
-                            type="button"
-                            onClick={() => setActiveTag(tag)}
-                            aria-pressed={activeTag === tag}
-                            style={{
-                            border: 'none',
-                          padding: '4px 8px', borderRadius: 6,
-                            background: activeTag === tag ? '#e4e4e4' : C.pill,
-                            color: C.pillText,
-                          fontSize: 12, fontWeight: 600,
-                            fontFamily: 'Google Sans',
-                          textTransform: 'lowercase',
-                            cursor: 'pointer',
-                            transition: 'background 0.16s',
-                        }}>
-                          {tag}
-                          </button>
-                      ))}
+                  {/* Info */}
+                  <div className="two-dots-row-info" style={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 24 }}>
+                    <div style={{ minWidth: 0 }}>
+                      <div>
+                        <div style={{ display: 'flex', alignItems: 'baseline', flexWrap: 'wrap', columnGap: 10, rowGap: 2 }}>
+                          <h2 style={{ fontSize: 16, fontWeight: 600, color: C.ink, textTransform: 'lowercase', margin: 0, fontFamily: 'Google Sans' }}>
+                            {spinner.name}
+                          </h2>
+                          <p style={{ fontSize: 14, color: C.muted, fontWeight: 300, margin: 0, textTransform: 'lowercase' }}>
+                            {spinner.description}
+                          </p>
+                        </div>
+                      </div>
+                      <p style={{ fontSize: 12, color: C.muted, lineHeight: 1.5, margin: '3px 0 0', maxWidth: 620 }}>
+                        <span style={{ color: C.ink, fontWeight: 600, textTransform: 'lowercase' }}>
+                          best for {displayedUseCase === 'loading' ? 'loading' : 'agent thinking'} ·{' '}
+                        </span>
+                        {spinner.useCaseNotes[displayedUseCase]}
+                      </p>
+                    </div>
+
+                    <div className="two-dots-row-actions" style={{ flexShrink: 0, display: 'flex', alignItems: 'center', gap: 8 }}>
+                      <button
+                        type="button"
+                        data-testid={`button-view-code-${spinner.name}`}
+                        onClick={() => setExpandedCode(current => current === spinner.name ? null : spinner.name)}
+                        aria-expanded={expandedCode === spinner.name}
+                        aria-controls={`code-${spinner.name}`}
+                        style={{
+                          display: 'inline-flex', alignItems: 'center', gap: 6,
+                          height: 36, padding: '0 10px', borderRadius: 8, border: `1px solid ${C.border}`,
+                          background: expandedCode === spinner.name ? C.ink : '#fff',
+                          color: expandedCode === spinner.name ? '#fff' : C.ink,
+                          fontSize: 12, fontWeight: 600, fontFamily: 'Google Sans',
+                          cursor: 'pointer',
+                          transition: 'background 0.12s ease-out, color 0.12s ease-out, border-color 0.12s ease-out',
+                        }}
+                      >
+                        <Code2 size={14} strokeWidth={2} />
+                        <span>view code</span>
+                        <ChevronDown
+                          size={14}
+                          strokeWidth={2}
+                          style={{ transform: expandedCode === spinner.name ? 'rotate(180deg)' : 'rotate(0deg)', transition: 'transform 0.12s ease-out' }}
+                        />
+                      </button>
+                      <button
+                        type="button"
+                        data-testid={`button-copy-${spinner.name}`}
+                        onClick={() => handleCopy(spinner.name)}
+                        aria-label={`Copy ${spinner.name} component code`}
+                        title={copied === spinner.name ? 'Code copied' : 'Copy code'}
+                        style={{
+                          width: 36, height: 36, flexShrink: 0,
+                          display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
+                          padding: 0, borderRadius: 8, border: `1px solid ${copied === spinner.name ? 'rgba(22,163,74,0.25)' : C.border}`,
+                          background: copied === spinner.name ? '#f0faf4' : '#fff',
+                          color: copied === spinner.name ? '#16a34a' : C.ink,
+                          cursor: 'pointer',
+                          transition: 'background 0.12s ease-out, color 0.12s ease-out, border-color 0.12s ease-out',
+                        }}
+                        onMouseEnter={event => {
+                          if (copied !== spinner.name) {
+                            event.currentTarget.style.background = C.ink;
+                            event.currentTarget.style.color = '#fff';
+                            event.currentTarget.style.borderColor = C.ink;
+                          }
+                        }}
+                        onMouseLeave={event => {
+                          if (copied !== spinner.name) {
+                            event.currentTarget.style.background = '#fff';
+                            event.currentTarget.style.color = C.ink;
+                            event.currentTarget.style.borderColor = C.border;
+                          }
+                        }}
+                      >
+                        <motion.span
+                          key={copied === spinner.name ? 'copied' : 'copy'}
+                          initial={{ scale: 0.72, opacity: 0 }}
+                          animate={{ scale: 1, opacity: 1 }}
+                          transition={{ duration: 0.1, ease: 'easeOut' }}
+                          style={{ display: 'flex' }}
+                        >
+                          {copied === spinner.name ? <Check size={16} strokeWidth={2.7} /> : <Copy size={15} strokeWidth={2} />}
+                        </motion.span>
+                      </button>
                     </div>
                   </div>
-
-                  {/* Copy button */}
-                  <button
-                    type="button"
-                    data-testid={`button-copy-${spinner.name}`}
-                    onClick={() => handleCopy(spinner.name)}
-                    aria-label={`Copy ${spinner.name} component code`}
-                    style={{
-                      flexShrink: 0,
-                      display: 'flex', alignItems: 'center', gap: 8,
-                      padding: '8px 16px', borderRadius: 8, border: `1px solid ${C.border}`,
-                      background: copied === spinner.name ? '#f0faf4' : '#fff',
-                      color: copied === spinner.name ? '#16a34a' : C.ink,
-                      borderColor: copied === spinner.name ? 'rgba(22,163,74,0.25)' : C.border,
-                      fontSize: 14, fontWeight: 500, fontFamily: 'Google Sans',
-                      cursor: 'pointer',
-                       transition: 'background 0.2s, color 0.2s, border-color 0.2s',
-                    }}
-                    onMouseEnter={e => {
-                      if (copied !== spinner.name) {
-                        (e.currentTarget as HTMLButtonElement).style.background = C.ink;
-                        (e.currentTarget as HTMLButtonElement).style.color = '#fff';
-                        (e.currentTarget as HTMLButtonElement).style.borderColor = C.ink;
-                      }
-                    }}
-                    onMouseLeave={e => {
-                      if (copied !== spinner.name) {
-                        (e.currentTarget as HTMLButtonElement).style.background = '#fff';
-                        (e.currentTarget as HTMLButtonElement).style.color = C.ink;
-                        (e.currentTarget as HTMLButtonElement).style.borderColor = C.border;
-                      }
-                    }}
-                  >
-                    <AnimatePresence mode="wait" initial={false}>
-                      {copied === spinner.name ? (
-                        <motion.span
-                          key="check"
-                          initial={{ scale: 0.7, opacity: 0 }}
-                          animate={{ scale: 1, opacity: 1 }}
-                          exit={{ scale: 0.7, opacity: 0 }}
-                          style={{ display: 'flex', alignItems: 'center', gap: 8 }}
-                        >
-                          <Check size={15} strokeWidth={2.5} />
-                          copied!
-                        </motion.span>
-                      ) : (
-                        <motion.span
-                          key="copy"
-                          initial={{ scale: 0.7, opacity: 0 }}
-                          animate={{ scale: 1, opacity: 1 }}
-                          exit={{ scale: 0.7, opacity: 0 }}
-                          style={{ display: 'flex', alignItems: 'center', gap: 8 }}
-                        >
-                          <Copy size={15} strokeWidth={2} />
-                          copy code
-                        </motion.span>
-                      )}
-                    </AnimatePresence>
-                  </button>
                 </div>
-              </motion.div>
-            ))}
+                <AnimatePresence initial={false}>
+                  {expandedCode === spinner.name && (
+                    <motion.section
+                      id={`code-${spinner.name}`}
+                      initial={{ height: 0, opacity: 0, y: -6 }}
+                      animate={{ height: 'auto', opacity: 1, y: 0 }}
+                      exit={{ height: 0, opacity: 0, y: -6 }}
+                      transition={{ duration: 0.16, ease: 'easeOut' }}
+                      style={{ overflow: 'hidden' }}
+                    >
+                      <div style={{
+                        marginTop: 20,
+                        border: `1px solid ${C.border}`,
+                        borderRadius: 10,
+                        overflow: 'hidden',
+                        background: '#111',
+                      }}>
+                        <div style={{
+                          display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+                          padding: '10px 12px', borderBottom: '1px solid rgba(255,255,255,0.1)',
+                          color: 'rgba(255,255,255,0.6)', fontSize: 12, fontFamily: 'Google Sans',
+                        }}>
+                          <span>{spinner.name}.tsx</span>
+                          <span>React + Framer Motion</span>
+                        </div>
+                        <pre style={{
+                          margin: 0, padding: 16, maxHeight: 300, overflow: 'auto',
+                          color: 'rgba(255,255,255,0.9)', fontSize: 12, lineHeight: 1.6,
+                          fontFamily: '"Fragment Mono", "SFMono-Regular", Consolas, "Liberation Mono", monospace',
+                        }}>
+                          <code style={{ fontFamily: '"Fragment Mono", "SFMono-Regular", Consolas, "Liberation Mono", monospace' }}>
+                            {highlightTsx(SPINNER_CODE[spinner.name])}
+                          </code>
+                        </pre>
+                      </div>
+                    </motion.section>
+                  )}
+                </AnimatePresence>
+                </motion.div>
+              );
+            })}
 
             {filtered.length === 0 && (
               <motion.div
