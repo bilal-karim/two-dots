@@ -74,6 +74,8 @@ const ANIMATION_SIZES = [24, 32, 48, 64] as const;
 type AnimationSize = (typeof ANIMATION_SIZES)[number];
 const DEFAULT_ANIMATION_SIZE: AnimationSize = 32;
 const LOGO_DOT_SIZE = DEFAULT_ANIMATION_SIZE / 10;
+const LOGO_ANIMATION_CANVAS_SIZE = 144;
+const LOGO_ANIMATION_SCALE = 0.2;
 const USE_CASES: Array<{ value: UseCase; label: string }> = [
   { value: 'loading', label: 'loading' },
   { value: 'thinking', label: 'agent thinking' },
@@ -151,8 +153,9 @@ export default function Home() {
   const [logoSpinner, setLogoSpinner] = useState<Spinner | null>(null);
 
   const pillStripRef = useRef<HTMLDivElement>(null);
+  const useCaseStripRef = useRef<HTMLDivElement>(null);
 
-  // Scroll the active pill into view whenever activeTag changes (mobile strip)
+  // Scroll the active pill into view whenever activeTag changes (mobile mood strip)
   useEffect(() => {
     const strip = pillStripRef.current;
     if (!strip) return;
@@ -169,6 +172,24 @@ export default function Home() {
       strip.scrollBy({ left: pillRight - stripRight + padding, behavior: 'smooth' });
     }
   }, [activeTag]);
+
+  // Scroll the active use-case pill into view whenever activeUseCase changes (mobile use-case strip)
+  useEffect(() => {
+    const strip = useCaseStripRef.current;
+    if (!strip) return;
+    const active = strip.querySelector<HTMLButtonElement>('[aria-pressed="true"]');
+    if (!active) return;
+    const stripLeft = strip.getBoundingClientRect().left;
+    const pillLeft  = active.getBoundingClientRect().left;
+    const pillRight = pillLeft + active.offsetWidth;
+    const stripRight = stripLeft + strip.clientWidth;
+    const padding = 16;
+    if (pillLeft < stripLeft + padding) {
+      strip.scrollBy({ left: pillLeft - stripLeft - padding, behavior: 'smooth' });
+    } else if (pillRight > stripRight - padding) {
+      strip.scrollBy({ left: pillRight - stripRight + padding, behavior: 'smooth' });
+    }
+  }, [activeUseCase]);
 
   const handleCopy = useCallback(async (name: string) => {
     try {
@@ -225,8 +246,7 @@ export default function Home() {
               background: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 4,
               boxShadow: '0 2px 8px rgba(0,0,0,0.24)',
               position: 'relative',
-               overflow: 'visible',
-               zIndex: 2,
+               overflow: 'hidden',
               cursor: 'pointer',
             }}
               onMouseEnter={playRandomLogoSpinner}
@@ -241,16 +261,18 @@ export default function Home() {
                     exit={{ opacity: 0 }}
                     transition={{ duration: 0.18, ease: 'easeOut' }}
                     style={{
-                      width: 80,
-                      height: 80,
+                      width: LOGO_ANIMATION_CANVAS_SIZE,
+                      height: LOGO_ANIMATION_CANVAS_SIZE,
                       position: 'absolute',
                       inset: 0,
                       margin: 'auto',
-                      transform: 'scale(0.4)',
+                      transform: `scale(${LOGO_ANIMATION_SCALE})`,
                       transformOrigin: 'center',
                     }}
                   >
-                    <LogoSpinner />
+                    <div style={{ width: 80, height: 80, position: 'absolute', inset: 0, margin: 'auto' }}>
+                      <LogoSpinner />
+                    </div>
                   </motion.div>
                 ) : (
                   <motion.div
@@ -481,6 +503,51 @@ export default function Home() {
                 {value !== null && (
                   <span style={{ opacity: 0.55, marginLeft: 4 }}>
                     {SPINNERS.filter(s => s.tags.includes(value as Tag)).length}
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Mobile-only use-case filter pill strip */}
+        <div ref={useCaseStripRef} className="two-dots-mobile-use-case-filters no-scrollbar" style={{ display: 'none' }}>
+          {([{ value: null, label: 'all use cases' }, ...USE_CASES] as { value: UseCase | null; label: string }[]).map(({ value, label }) => {
+            const active = activeUseCase === value;
+            return (
+              <button
+                key={label}
+                type="button"
+                onClick={() => setActiveUseCase(value)}
+                aria-pressed={active}
+                style={{
+                  flexShrink: 0,
+                  height: 28,
+                  padding: '0 10px',
+                  border: `1px solid ${active ? C.ink : C.border}`,
+                  borderRadius: 20,
+                  background: active ? C.ink : '#fff',
+                  color: active ? '#fff' : C.pillText,
+                  fontSize: 11,
+                  fontWeight: active ? 600 : 500,
+                  fontFamily: 'Google Sans',
+                  cursor: 'pointer',
+                  whiteSpace: 'nowrap',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 4,
+                  transition: 'background 0.14s ease-out, color 0.14s ease-out, border-color 0.14s ease-out',
+                }}
+              >
+                {value !== null && (
+                  <span style={{ opacity: active ? 0.8 : 0.6, display: 'flex', alignItems: 'center' }}>
+                    <UseCaseIcon useCase={value} />
+                  </span>
+                )}
+                {label}
+                {value !== null && (
+                  <span style={{ opacity: 0.55, marginLeft: 2 }}>
+                    {SPINNERS.filter(s => s.useCases.includes(value as UseCase)).length}
                   </span>
                 )}
               </button>
