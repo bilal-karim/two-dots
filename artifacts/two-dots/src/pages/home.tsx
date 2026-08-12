@@ -225,7 +225,8 @@ export default function Home() {
               background: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 4,
               boxShadow: '0 2px 8px rgba(0,0,0,0.24)',
               position: 'relative',
-              overflow: 'hidden',
+               overflow: 'visible',
+               zIndex: 2,
               cursor: 'pointer',
             }}
               onMouseEnter={playRandomLogoSpinner}
