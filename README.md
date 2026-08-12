@@ -9,11 +9,12 @@ A curated gallery of looping two-dot loading animations for designers and develo
 ## Highlights
 
 - 15 minimal, looping two-dot animations
-- Mood filters for calm, playful, rhythmic, and tension
+- Combined mood and use-case filters for calm, playful, rhythmic, tension, loading, and agent thinking
 - Adjustable preview sizes from 24px to 64px
-- Copy-ready React component source for every animation
+- Syntax-highlighted, copy-ready React component source for every animation
 - Monochrome, high-contrast interface built for quick browsing
-- Hover animation on the two dots logo
+- Desktop-inspired responsive controls for phone browsing
+- A logo mark that previews a random collection animation on hover
 
 ## Built with
 
