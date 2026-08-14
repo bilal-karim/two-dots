@@ -1,11 +1,12 @@
-import { motion } from 'framer-motion';
+import { PausableMotion } from '@/components/pausable-motion';
 
-export default function Tug() {
+export default function Tug({ paused = false }: { paused?: boolean }) {
   return (
     <div className="relative w-[80px] h-[80px] flex items-center justify-center">
-      <motion.div
+      <PausableMotion
+        paused={paused}
         className="w-[8px] h-[8px] rounded-full bg-foreground absolute left-[15px]"
-        animate={{ x: [0, 14, -2, 0], scaleX: [1, 1.4, 0.9, 1], scaleY: [1, 0.75, 1.1, 1] }}
+        animation={{ x: [0, 14, -2, 0], scaleX: [1, 1.4, 0.9, 1], scaleY: [1, 0.75, 1.1, 1] }}
         transition={{
           duration: 2.5,
           times: [0, 0.7, 0.85, 1],
@@ -14,9 +15,10 @@ export default function Tug() {
         }}
         style={{ originX: 0 }}
       />
-      <motion.div
+      <PausableMotion
+        paused={paused}
         className="w-[8px] h-[8px] rounded-full bg-foreground absolute right-[15px]"
-        animate={{ x: [0, -14, 2, 0], scaleX: [1, 1.4, 0.9, 1], scaleY: [1, 0.75, 1.1, 1] }}
+        animation={{ x: [0, -14, 2, 0], scaleX: [1, 1.4, 0.9, 1], scaleY: [1, 0.75, 1.1, 1] }}
         transition={{
           duration: 2.5,
           times: [0, 0.7, 0.85, 1],

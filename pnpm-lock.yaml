@@ -638,6 +638,18 @@ importers:
         specifier: ^0.31.10
         version: 0.31.10
 
+  lib/two-dots-loaders:
+    devDependencies:
+      '@types/react':
+        specifier: 'catalog:'
+        version: 19.2.17
+      framer-motion:
+        specifier: 'catalog:'
+        version: 12.42.2(react-dom@19.1.0(react@19.1.0))(react@19.1.0)
+      react:
+        specifier: 'catalog:'
+        version: 19.1.0
+
   scripts:
     devDependencies:
       '@types/node':

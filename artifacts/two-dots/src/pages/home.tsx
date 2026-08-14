@@ -1,83 +1,22 @@
-import { useCallback, useEffect, useRef, useState, type ComponentType, type ReactNode } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { Activity, Bot, Check, ChevronDown, Code2, Copy, LoaderCircle, Minus, Sparkles, X, SlidersHorizontal } from 'lucide-react';
-import Chase from '@/spinners/chase';
-import Shy from '@/spinners/shy';
-import Gravity from '@/spinners/gravity';
-import Orbit from '@/spinners/orbit';
-import Telepathy from '@/spinners/telepathy';
-import Tug from '@/spinners/tug';
-import Heartbeat from '@/spinners/heartbeat';
-import Jazz from '@/spinners/jazz';
-import Mirror from '@/spinners/mirror';
-import Breathe from '@/spinners/breathe';
-import Magnetic from '@/spinners/magnetic';
-import Wobble from '@/spinners/wobble';
-import Relay from '@/spinners/relay';
-import Pendulum from '@/spinners/pendulum';
-import Skip from '@/spinners/skip';
-import chaseCode from '@/spinners/chase.tsx?raw';
-import shyCode from '@/spinners/shy.tsx?raw';
-import gravityCode from '@/spinners/gravity.tsx?raw';
-import orbitCode from '@/spinners/orbit.tsx?raw';
-import telepathyCode from '@/spinners/telepathy.tsx?raw';
-import tugCode from '@/spinners/tug.tsx?raw';
-import heartbeatCode from '@/spinners/heartbeat.tsx?raw';
-import jazzCode from '@/spinners/jazz.tsx?raw';
-import mirrorCode from '@/spinners/mirror.tsx?raw';
-import breatheCode from '@/spinners/breathe.tsx?raw';
-import magneticCode from '@/spinners/magnetic.tsx?raw';
-import wobbleCode from '@/spinners/wobble.tsx?raw';
-import relayCode from '@/spinners/relay.tsx?raw';
-import pendulumCode from '@/spinners/pendulum.tsx?raw';
-import skipCode from '@/spinners/skip.tsx?raw';
+import { Activity, Bot, Check, ChevronDown, Code2, Copy, LoaderCircle, Minus, Sparkles, X, SlidersHorizontal, Layers } from 'lucide-react';
+import { LoaderCodeExport } from '@/components/loader-code-export';
+import {
+  ALL_TAGS,
+  MOMENTS,
+  USE_CASES,
+  type Moment,
+  type MomentId,
+  type Tag,
+  type UseCase,
+} from '@/data/spinners';
+import { SPINNER_CODE, SPINNERS } from '@/data/spinner-registry';
+import { getLoaderExport, type LoaderExportVariant } from '@/lib/loader-exports';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 
-type Tag = 'calm' | 'playful' | 'rhythmic' | 'tension';
-type UseCase = 'loading' | 'thinking';
-type Spinner = {
-  name: string;
-  description: string;
-  tags: Tag[];
-  useCases: UseCase[];
-  useCaseNotes: Record<UseCase, string>;
-  Component: ComponentType<{ paused?: boolean }>;
-};
-
-const SPINNER_CODE: Record<string, string> = {
-  chase: chaseCode, shy: shyCode, gravity: gravityCode,
-  orbit: orbitCode, telepathy: telepathyCode, tug: tugCode,
-  heartbeat: heartbeatCode, jazz: jazzCode, mirror: mirrorCode,
-  breathe: breatheCode, magnetic: magneticCode, wobble: wobbleCode,
-  relay: relayCode, pendulum: pendulumCode, skip: skipCode,
-};
-
-const SPINNERS: Spinner[] = [
-  { name: 'chase', description: 'always closing, never catching', tags: ['rhythmic', 'tension'], useCases: ['thinking'], useCaseNotes: { loading: 'refreshing a list while the next result is nearly ready.', thinking: 'an agent is searching several paths before committing.' }, Component: Chase },
-  { name: 'shy', description: 'almost, almost — nope', tags: ['playful', 'calm'], useCases: ['loading'], useCaseNotes: { loading: 'a small UI element is waiting for a brief response.', thinking: 'an agent is considering an answer before it speaks.' }, Component: Shy },
-  { name: 'gravity', description: 'what goes up...', tags: ['tension', 'rhythmic'], useCases: ['thinking'], useCaseNotes: { loading: 'a result is assembling after a short, visible wait.', thinking: 'an agent is working through a harder, multi-step task.' }, Component: Gravity },
-  { name: 'orbit', description: 'one anchor, one explorer', tags: ['calm', 'rhythmic'], useCases: ['loading'], useCaseNotes: { loading: 'background content is syncing without interrupting the flow.', thinking: 'an agent is circling the context for the right next move.' }, Component: Orbit },
-  { name: 'telepathy', description: 'connected without touching', tags: ['calm'], useCases: ['loading', 'thinking'], useCaseNotes: { loading: 'two connected surfaces are catching up in the background.', thinking: 'an agent is connecting signals across your request.' }, Component: Telepathy },
-  { name: 'tug', description: 'the space between you has weight', tags: ['tension', 'playful'], useCases: ['thinking'], useCaseNotes: { loading: 'a handoff is in progress between two pieces of work.', thinking: 'an agent is weighing two possible directions.' }, Component: Tug },
-  { name: 'heartbeat', description: 'lub-dub, pause, repeat', tags: ['rhythmic', 'tension'], useCases: ['loading', 'thinking'], useCaseNotes: { loading: 'a live update is arriving in a steady rhythm.', thinking: 'an agent is checking in as it works through the task.' }, Component: Heartbeat },
-  { name: 'jazz', description: 'off-beat but in sync', tags: ['playful', 'rhythmic'], useCases: ['thinking'], useCaseNotes: { loading: 'a playful product moment has a short delay.', thinking: 'an agent is exploring ideas with creative energy.' }, Component: Jazz },
-  { name: 'mirror', description: 'your move', tags: ['calm'], useCases: ['loading'], useCaseNotes: { loading: 'a response is mirroring a change elsewhere in the interface.', thinking: 'an agent is reflecting on what you just shared.' }, Component: Mirror },
-  { name: 'breathe', description: 'in. out. still here.', tags: ['calm'], useCases: ['loading', 'thinking'], useCaseNotes: { loading: 'a calm wait keeps the interface feeling unhurried.', thinking: 'an agent is pausing to formulate a thoughtful response.' }, Component: Breathe },
-  { name: 'magnetic', description: 'repel, resist, snap', tags: ['tension'], useCases: ['thinking'], useCaseNotes: { loading: 'a stronger action is settling into place.', thinking: 'an agent is closing in on a decisive next step.' }, Component: Magnetic },
-  { name: 'wobble', description: 'uncertain but together', tags: ['playful'], useCases: ['loading'], useCaseNotes: { loading: 'a lightweight interaction is resolving with personality.', thinking: 'an agent is testing an idea before it settles.' }, Component: Wobble },
-  { name: 'relay', description: 'one fades so the other can shine', tags: ['rhythmic', 'calm'], useCases: ['loading', 'thinking'], useCaseNotes: { loading: 'background work is moving smoothly from one step to the next.', thinking: 'an agent is handing work between connected steps.' }, Component: Relay },
-  { name: 'pendulum', description: 'tick. tock. watching.', tags: ['rhythmic', 'tension'], useCases: ['thinking'], useCaseNotes: { loading: 'a recurring task is moving through a predictable wait.', thinking: 'an agent is comparing options back and forth.' }, Component: Pendulum },
-  { name: 'skip', description: 'gravity is a suggestion', tags: ['playful', 'rhythmic'], useCases: ['loading'], useCaseNotes: { loading: 'a fast, casual update is about to land.', thinking: 'an agent is moving quickly through a simple request.' }, Component: Skip },
-];
-
-const ALL_TAGS: Tag[] = ['calm', 'playful', 'rhythmic', 'tension'];
 const ANIMATION_SIZES = [24, 32, 48, 64] as const;
 type AnimationSize = (typeof ANIMATION_SIZES)[number];
 const DEFAULT_ANIMATION_SIZE: AnimationSize = 48;
-const USE_CASES: Array<{ value: UseCase; label: string }> = [
-  { value: 'loading', label: 'loading' },
-  { value: 'thinking', label: 'agent thinking' },
-];
-
 function TagIcon({ tag }: { tag: string }) {
   const cls = '';
   switch (tag) {
@@ -107,6 +46,10 @@ const C = {
   pillText:  '#525252',
   activeNav: '#ffffff',
 } as const;
+
+function copyKey(name: string, variant: LoaderExportVariant) {
+  return `${name}:${variant}`;
+}
 
 const TSX_TOKEN_PATTERN = /\/\*[\s\S]*?\*\/|\/\/.*$|`(?:\\.|[^`])*`|"(?:\\.|[^"])*"|'(?:\\.|[^'])*'|<\/?[A-Za-z][\w.:-]*|\b(?:import|from|export|default|function|return|const|let|var|as|type|interface|if|else|for|while|new|async|await)\b|\b(?:true|false|null|undefined|Infinity)\b|\b[A-Za-z_$][\w$]*(?=\s*[:=])|\b\d+(?:\.\d+)?\b/gm;
 
@@ -197,15 +140,23 @@ function NavItem({ active, onClick, icon, label, count }: { active: boolean; onC
 export default function Home() {
   const [activeTag, setActiveTag] = useState<Tag | null>(null);
   const [activeUseCase, setActiveUseCase] = useState<UseCase | null>(null);
+  const [activeMoment, setActiveMoment] = useState<MomentId | null>(null);
   const [copied,    setCopied]    = useState<string | null>(null);
   const [animationSize, setAnimationSize] = useState<AnimationSize>(DEFAULT_ANIMATION_SIZE);
   const [hoveredSize, setHoveredSize] = useState<AnimationSize | null>(null);
   const [expandedCode, setExpandedCode] = useState<string | null>(null);
+  const [exportVariant, setExportVariant] = useState<LoaderExportVariant>('tailwind');
   const [mobileFiltersExpanded, setMobileFiltersExpanded] = useState(false);
   const [focusedSpinner, setFocusedSpinner] = useState<string | null>(null);
 
   const pillStripRef = useRef<HTMLDivElement>(null);
   const useCaseStripRef = useRef<HTMLDivElement>(null);
+  const momentStripRef = useRef<HTMLDivElement>(null);
+  const copiedTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => () => {
+    if (copiedTimeoutRef.current) clearTimeout(copiedTimeoutRef.current);
+  }, []);
 
   // Scroll the active pill into view whenever activeTag changes (mobile mood strip)
   useEffect(() => {
@@ -243,24 +194,71 @@ export default function Home() {
     }
   }, [activeUseCase]);
 
-  const handleCopy = useCallback(async (name: string) => {
+  // Scroll the active moment pill into view (mobile expanded strip)
+  useEffect(() => {
+    const strip = momentStripRef.current;
+    if (!strip) return;
+    const active = strip.querySelector<HTMLButtonElement>('[aria-pressed="true"]');
+    if (!active) return;
+    const stripLeft = strip.getBoundingClientRect().left;
+    const pillLeft  = active.getBoundingClientRect().left;
+    const pillRight = pillLeft + active.offsetWidth;
+    const stripRight = stripLeft + strip.clientWidth;
+    const padding = 16;
+    if (pillLeft < stripLeft + padding) {
+      strip.scrollBy({ left: pillLeft - stripLeft - padding, behavior: 'smooth' });
+    } else if (pillRight > stripRight - padding) {
+      strip.scrollBy({ left: pillRight - stripRight + padding, behavior: 'smooth' });
+    }
+  }, [activeMoment]);
+
+  const handleCopy = useCallback(async (
+    name: string,
+    code: string,
+    variant: LoaderExportVariant,
+  ) => {
     try {
-      await navigator.clipboard.writeText(SPINNER_CODE[name]);
-      setCopied(name);
-      setTimeout(() => setCopied(null), 1500);
+      await navigator.clipboard.writeText(code);
+      const key = copyKey(name, variant);
+      if (copiedTimeoutRef.current) clearTimeout(copiedTimeoutRef.current);
+      setCopied(key);
+      copiedTimeoutRef.current = setTimeout(() => {
+        setCopied((current) => current === key ? null : current);
+        copiedTimeoutRef.current = null;
+      }, 1500);
     } catch { /* clipboard unavailable */ }
   }, []);
 
+  // Derive the set of spinner names included in the active moment
+  const momentSpinnerNames = activeMoment
+    ? new Set(MOMENTS.find(m => m.id === activeMoment)!.spinners)
+    : null;
+
   const filtered = SPINNERS.filter(spinner =>
     (!activeTag || spinner.tags.includes(activeTag)) &&
-    (!activeUseCase || spinner.useCases.includes(activeUseCase)),
+    (!activeUseCase || spinner.useCases.includes(activeUseCase)) &&
+    (!momentSpinnerNames || momentSpinnerNames.has(spinner.name)),
   );
+
+  // Count spinners per moment respecting the active tag/useCase filters
+  const momentCount = (moment: Moment) => {
+    const names = new Set(moment.spinners);
+    return SPINNERS.filter(s =>
+      names.has(s.name) &&
+      (!activeTag || s.tags.includes(activeTag)) &&
+      (!activeUseCase || s.useCases.includes(activeUseCase)),
+    ).length;
+  };
+
   const stageSize = animationSize * 2;
-  const hasActiveFilters = activeTag !== null || activeUseCase !== null;
+  const hasActiveFilters = activeTag !== null || activeUseCase !== null || activeMoment !== null;
   const clearFilters = () => {
     setActiveTag(null);
     setActiveUseCase(null);
+    setActiveMoment(null);
   };
+
+  const activeMomentData = activeMoment ? MOMENTS.find(m => m.id === activeMoment) : null;
 
   return (
     <div className="two-dots-shell" style={{ minHeight: '100vh', display: 'flex', gap: 8, fontFamily: 'Google Sans', background: '#f4f4f4' }}>
@@ -307,27 +305,22 @@ export default function Home() {
           style={{ flex: 1, padding: '0 24px', overflowY: 'auto' }}
           className="two-dots-sidebar-nav no-scrollbar"
         >
+          {/* Product Moment Collections */}
           <div style={{ fontSize: 12, fontWeight: 600, textTransform: 'uppercase', color: 'rgba(255,255,255,0.52)', padding: '8px 0', marginTop: 0 }}>
-            style
+            moments
           </div>
-
-          {/* All animations */}
-          <NavItem
-            active={activeTag === null && activeUseCase === null}
-            onClick={clearFilters}
-            icon={<div style={{ width: 7, height: 7, borderRadius: '50%', background: 'currentColor' }} />}
-            label="all animations"
-            count={SPINNERS.length}
-          />
-
-          {ALL_TAGS.map(tag => (
+          {MOMENTS.map(moment => (
             <NavItem
-              key={tag}
-              active={activeTag === tag}
-              onClick={() => setActiveTag(tag)}
-              icon={<TagIcon tag={tag} />}
-              label={tag}
-              count={SPINNERS.filter(spinner => spinner.tags.includes(tag)).length}
+              key={moment.id}
+              active={activeMoment === moment.id}
+              onClick={() => {
+                setActiveMoment(current => current === moment.id ? null : moment.id);
+                setActiveTag(null);
+                setActiveUseCase(null);
+              }}
+              icon={<Layers size={14} />}
+              label={moment.label}
+              count={moment.spinners.length}
             />
           ))}
 
@@ -335,7 +328,7 @@ export default function Home() {
             purpose
           </div>
           <NavItem
-            active={activeUseCase === null}
+            active={activeUseCase === null && activeMoment === null}
             onClick={() => setActiveUseCase(null)}
             icon={<div style={{ width: 7, height: 7, borderRadius: '50%', background: 'currentColor' }} />}
             label="all use cases"
@@ -345,10 +338,31 @@ export default function Home() {
             <NavItem
               key={option.value}
               active={activeUseCase === option.value}
-              onClick={() => setActiveUseCase(option.value)}
+              onClick={() => { setActiveUseCase(option.value); setActiveMoment(null); }}
               icon={<UseCaseIcon useCase={option.value} />}
               label={option.label}
               count={SPINNERS.filter(spinner => spinner.useCases.includes(option.value)).length}
+            />
+          ))}
+
+          <div style={{ fontSize: 12, fontWeight: 600, textTransform: 'uppercase', color: 'rgba(255,255,255,0.52)', padding: '20px 0 8px' }}>
+            style
+          </div>
+          <NavItem
+            active={activeTag === null && activeUseCase === null && activeMoment === null}
+            onClick={clearFilters}
+            icon={<div style={{ width: 7, height: 7, borderRadius: '50%', background: 'currentColor' }} />}
+            label="all animations"
+            count={SPINNERS.length}
+          />
+          {ALL_TAGS.map(tag => (
+            <NavItem
+              key={tag}
+              active={activeTag === tag}
+              onClick={() => { setActiveTag(tag); setActiveMoment(null); }}
+              icon={<TagIcon tag={tag} />}
+              label={tag}
+              count={SPINNERS.filter(spinner => spinner.tags.includes(tag)).length}
             />
           ))}
 
@@ -483,12 +497,12 @@ export default function Home() {
           <div className="two-dots-mobile-filters-bar">
             <div ref={pillStripRef} className="two-dots-mobile-moods no-scrollbar">
               {([{ value: null, label: 'all' }, ...ALL_TAGS.map(t => ({ value: t as Tag | null, label: t }))] as { value: Tag | null; label: string }[]).map(({ value, label }) => {
-                const active = activeTag === value;
+                const active = activeTag === value && activeMoment === null;
                 return (
                   <button
                     key={label}
                     type="button"
-                    onClick={() => setActiveTag(value)}
+                    onClick={() => { setActiveTag(value); setActiveMoment(null); }}
                     aria-pressed={active}
                     className="two-dots-mobile-mood-pill"
                     data-active={active}
@@ -530,16 +544,17 @@ export default function Home() {
                 style={{ overflow: 'hidden' }}
               >
                 <div className="two-dots-mobile-expanded-filters">
+                  {/* Purpose */}
                   <div className="two-dots-mobile-expanded-section">
                     <span className="two-dots-mobile-expanded-label">purpose</span>
                     <div ref={useCaseStripRef} className="two-dots-mobile-usecase-pills no-scrollbar">
                       {([{ value: null, label: 'all use cases' }, ...USE_CASES] as { value: UseCase | null; label: string }[]).map(({ value, label }) => {
-                        const active = activeUseCase === value;
+                        const active = activeUseCase === value && activeMoment === null;
                         return (
                           <button
                             key={label}
                             type="button"
-                            onClick={() => setActiveUseCase(value)}
+                            onClick={() => { setActiveUseCase(value); setActiveMoment(null); }}
                             aria-pressed={active}
                             className="two-dots-mobile-usecase-pill"
                             data-active={active}
@@ -561,6 +576,48 @@ export default function Home() {
                     </div>
                   </div>
 
+                  {/* Moments */}
+                  <div className="two-dots-mobile-expanded-section">
+                    <span className="two-dots-mobile-expanded-label">moments</span>
+                    <div ref={momentStripRef} className="two-dots-mobile-usecase-pills no-scrollbar">
+                      <button
+                        type="button"
+                        onClick={() => setActiveMoment(null)}
+                        aria-pressed={activeMoment === null}
+                        className="two-dots-mobile-usecase-pill"
+                        data-active={activeMoment === null}
+                      >
+                        all moments
+                      </button>
+                      {MOMENTS.map(moment => {
+                        const active = activeMoment === moment.id;
+                        return (
+                          <button
+                            key={moment.id}
+                            type="button"
+                            onClick={() => {
+                              setActiveMoment(current => current === moment.id ? null : moment.id);
+                              setActiveTag(null);
+                              setActiveUseCase(null);
+                            }}
+                            aria-pressed={active}
+                            className="two-dots-mobile-usecase-pill"
+                            data-active={active}
+                          >
+                            <span className="two-dots-mobile-usecase-icon">
+                              <Layers size={13} />
+                            </span>
+                            {moment.label}
+                            <span className="two-dots-mobile-pill-count">
+                              {moment.spinners.length}
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  {/* Size */}
                   <div className="two-dots-mobile-expanded-section">
                     <span className="two-dots-mobile-expanded-label">size</span>
                     <div className="two-dots-mobile-size-group">
@@ -595,11 +652,86 @@ export default function Home() {
           </AnimatePresence>
         </div>
 
+        {/* Moment context banner */}
+        <AnimatePresence>
+          {activeMomentData && (
+            <motion.div
+              key={activeMomentData.id}
+              initial={{ opacity: 0, y: -8 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -8 }}
+              transition={{ duration: 0.22, ease: 'easeOut' }}
+              className="two-dots-moment-banner"
+              style={{
+                margin: '16px 24px 0',
+                padding: '14px 16px',
+                borderRadius: 10,
+                background: '#f7f7f7',
+                border: `1px solid ${C.border}`,
+                display: 'flex',
+                alignItems: 'flex-start',
+                gap: 10,
+              }}
+            >
+              <span style={{
+                flexShrink: 0,
+                width: 28,
+                height: 28,
+                borderRadius: 7,
+                background: C.ink,
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                color: '#fff',
+                marginTop: 1,
+              }}>
+                <Layers size={14} />
+              </span>
+              <div style={{ minWidth: 0 }}>
+                <p style={{ margin: 0, fontSize: 13, fontWeight: 600, color: C.ink, textTransform: 'lowercase', lineHeight: 1.3 }}>
+                  {activeMomentData.label}
+                  <span style={{ fontWeight: 400, color: C.muted, marginLeft: 6 }}>
+                    · {filtered.length} loader{filtered.length !== 1 ? 's' : ''}
+                  </span>
+                </p>
+                <p style={{ margin: '4px 0 0', fontSize: 13, color: C.muted, lineHeight: 1.55 }}>
+                  {activeMomentData.description}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setActiveMoment(null)}
+                aria-label="Clear moment filter"
+                style={{
+                  flexShrink: 0,
+                  width: 24,
+                  height: 24,
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  border: 'none',
+                  background: 'transparent',
+                  color: C.muted,
+                  cursor: 'pointer',
+                  borderRadius: 6,
+                  padding: 0,
+                  marginLeft: 'auto',
+                }}
+              >
+                <X size={14} />
+              </button>
+            </motion.div>
+          )}
+        </AnimatePresence>
+
         {/* List */}
-        <div style={{ flex: 1, paddingBottom: 64 }}>
+        <div style={{ flex: 1 }}>
           <AnimatePresence mode="popLayout">
             {filtered.map((spinner, i) => {
               const displayedUseCase = activeUseCase ?? spinner.useCases[0];
+              const source = SPINNER_CODE[spinner.name];
+              const exportCode = getLoaderExport(source, exportVariant).code;
+              const isCopied = copied === copyKey(spinner.name, exportVariant);
 
               return (
                 <motion.div
@@ -712,21 +844,21 @@ export default function Home() {
                         type="button"
                         className="two-dots-action-btn two-dots-copy-btn"
                         data-testid={`button-copy-${spinner.name}`}
-                        data-copied={copied === spinner.name}
-                        onClick={() => handleCopy(spinner.name)}
-                        aria-label={`Copy ${spinner.name} component code`}
-                        title={copied === spinner.name ? 'Code copied' : 'Copy code'}
+                        data-copied={isCopied}
+                        onClick={() => handleCopy(spinner.name, exportCode, exportVariant)}
+                        aria-label={`Copy ${spinner.name} ${exportVariant} component code`}
+                        title={isCopied ? 'Code copied' : 'Copy code'}
                         style={{
                           width: 36, height: 36, flexShrink: 0,
                           display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
-                          padding: 0, borderRadius: 8, border: `1px solid ${copied === spinner.name ? 'rgba(22,163,74,0.35)' : 'rgba(0,0,0,0.14)'}`,
-                          background: copied === spinner.name ? '#f0faf4' : '#fff',
-                          color: copied === spinner.name ? '#16a34a' : C.ink,
+                          padding: 0, borderRadius: 8, border: `1px solid ${isCopied ? 'rgba(22,163,74,0.35)' : 'rgba(0,0,0,0.14)'}`,
+                          background: isCopied ? '#f0faf4' : '#fff',
+                          color: isCopied ? '#16a34a' : C.ink,
                           cursor: 'pointer',
                           transition: 'background 0.12s ease-out, border-color 0.12s ease-out, color 0.12s ease-out',
                         }}
                       >
-                        {copied === spinner.name ? <Check size={16} strokeWidth={2.7} /> : <Copy size={15} strokeWidth={2} />}
+                        {isCopied ? <Check size={16} strokeWidth={2.7} /> : <Copy size={15} strokeWidth={2} />}
                       </button>
                     </div>
                   </div>
@@ -742,31 +874,15 @@ export default function Home() {
                       transition={{ duration: 0.16, ease: 'easeOut' }}
                       style={{ overflow: 'hidden' }}
                     >
-                      <div style={{
-                        marginTop: 20,
-                        border: `1px solid ${C.border}`,
-                        borderRadius: 10,
-                        overflow: 'hidden',
-                        background: '#111',
-                      }}>
-                        <div style={{
-                          display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-                          padding: '10px 12px', borderBottom: '1px solid rgba(255,255,255,0.1)',
-                          color: 'rgba(255,255,255,0.6)', fontSize: 12, fontFamily: 'Google Sans',
-                        }}>
-                          <span>{spinner.name}.tsx</span>
-                          <span>React + Framer Motion</span>
-                        </div>
-                        <pre style={{
-                          margin: 0, padding: 16, maxHeight: 300, overflow: 'auto',
-                          color: 'rgba(255,255,255,0.9)', fontSize: 12, lineHeight: 1.6,
-                          fontFamily: '"Fragment Mono", "SFMono-Regular", Consolas, "Liberation Mono", monospace',
-                        }}>
-                          <code style={{ fontFamily: '"Fragment Mono", "SFMono-Regular", Consolas, "Liberation Mono", monospace' }}>
-                            {highlightTsx(SPINNER_CODE[spinner.name])}
-                          </code>
-                        </pre>
-                      </div>
+                      <LoaderCodeExport
+                        loaderName={spinner.name}
+                        source={source}
+                        variant={exportVariant}
+                        copied={isCopied}
+                        onVariantChange={setExportVariant}
+                        onCopy={(code) => handleCopy(spinner.name, code, exportVariant)}
+                        renderCode={highlightTsx}
+                      />
                     </motion.section>
                   )}
                 </AnimatePresence>

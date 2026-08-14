@@ -1,12 +1,13 @@
-import { motion } from 'framer-motion';
+import { PausableMotion } from '@/components/pausable-motion';
 
-export default function Skip() {
+export default function Skip({ paused = false }: { paused?: boolean }) {
   return (
     <div className="relative w-[80px] h-[80px] flex items-center justify-center gap-5">
       {/* Dot A — big hop */}
-      <motion.div
+      <PausableMotion
+        paused={paused}
         className="w-[8px] h-[8px] rounded-full bg-foreground"
-        animate={{
+        animation={{
           y: [0, -22, 0, -6, 0],
           scaleX: [1, 0.85, 1.15, 1, 1],
           scaleY: [1, 1.15, 0.85, 1, 1],
@@ -19,9 +20,10 @@ export default function Skip() {
         }}
       />
       {/* Dot B — little hop, offset */}
-      <motion.div
+      <PausableMotion
+        paused={paused}
         className="w-[8px] h-[8px] rounded-full bg-foreground"
-        animate={{
+        animation={{
           y: [0, -12, 0, -22, 0],
           scaleX: [1, 0.85, 1.1, 0.85, 1],
           scaleY: [1, 1.15, 0.9, 1.15, 1],

@@ -1,11 +1,12 @@
-import { motion } from 'framer-motion';
+import { PausableMotion } from '@/components/pausable-motion';
 
-export default function Magnetic() {
+export default function Magnetic({ paused = false }: { paused?: boolean }) {
   return (
     <div className="relative w-[80px] h-[80px] flex items-center justify-center">
-      <motion.div
+      <PausableMotion
+        paused={paused}
         className="absolute w-[8px] h-[8px] rounded-full bg-foreground"
-        animate={{ x: [-18, -6, -22, -6, -18] }}
+        animation={{ x: [-18, -6, -22, -6, -18] }}
         transition={{
           duration: 2.2,
           repeat: Infinity,
@@ -13,9 +14,10 @@ export default function Magnetic() {
           times: [0, 0.3, 0.55, 0.75, 1],
         }}
       />
-      <motion.div
+      <PausableMotion
+        paused={paused}
         className="absolute w-[8px] h-[8px] rounded-full bg-foreground"
-        animate={{ x: [18, 6, 22, 6, 18] }}
+        animation={{ x: [18, 6, 22, 6, 18] }}
         transition={{
           duration: 2.2,
           repeat: Infinity,

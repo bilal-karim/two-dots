@@ -1,16 +1,17 @@
-import { motion } from 'framer-motion';
+import { PausableMotion } from '@/components/pausable-motion';
 
-export default function Orbit() {
+export default function Orbit({ paused = false }: { paused?: boolean }) {
   return (
     <div className="relative w-[80px] h-[80px] flex items-center justify-center">
       <div className="w-[8px] h-[8px] rounded-full bg-foreground absolute" />
-      <motion.div
+      <PausableMotion
+        paused={paused}
         className="absolute w-full h-full flex items-start justify-center"
-        animate={{ rotate: 360 }}
+        animation={{ rotate: 360 }}
         transition={{ duration: 3, repeat: Infinity, ease: 'linear' as const }}
       >
         <div className="w-[8px] h-[8px] rounded-full bg-foreground mt-[10px]" />
-      </motion.div>
+      </PausableMotion>
     </div>
   );
 }

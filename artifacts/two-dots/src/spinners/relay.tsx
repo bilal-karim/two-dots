@@ -1,12 +1,13 @@
-import { motion } from 'framer-motion';
+import { PausableMotion } from '@/components/pausable-motion';
 
-export default function Relay() {
+export default function Relay({ paused = false }: { paused?: boolean }) {
   return (
     <div className="relative w-[80px] h-[80px] flex items-center justify-center gap-5">
       {/* Dot A — starts large, shrinks, stays small, grows back */}
-      <motion.div
+      <PausableMotion
+        paused={paused}
         className="w-[8px] h-[8px] rounded-full bg-foreground"
-        animate={{ scale: [1.5, 1.5, 0.5, 0.5, 1.5] }}
+        animation={{ scale: [1.5, 1.5, 0.5, 0.5, 1.5] }}
         transition={{
           duration: 2,
           repeat: Infinity,
@@ -15,9 +16,10 @@ export default function Relay() {
         }}
       />
       {/* Dot B — starts small, grows, stays large, shrinks back */}
-      <motion.div
+      <PausableMotion
+        paused={paused}
         className="w-[8px] h-[8px] rounded-full bg-foreground"
-        animate={{ scale: [0.5, 0.5, 1.5, 1.5, 0.5] }}
+        animation={{ scale: [0.5, 0.5, 1.5, 1.5, 0.5] }}
         transition={{
           duration: 2,
           repeat: Infinity,
