@@ -45,6 +45,8 @@ The gallery source lives in [`artifacts/two-dots`](./artifacts/two-dots).
 
 ## Use a loader in your app
 
+### Copy a standalone component
+
 Open a loader's **View code** panel and choose the implementation that matches your project:
 
 - **React + Framer Motion + Tailwind** keeps the compact utility-class implementation.
@@ -53,7 +55,7 @@ Open a loader's **View code** panel and choose the implementation that matches y
 Both options require Framer Motion:
 
 ```bash
-npm install framer-motion
+pnpm add framer-motion
 ```
 
 The copied component is self-contained and accepts these optional props:
