@@ -72,7 +72,7 @@ const SPINNERS: Spinner[] = [
 const ALL_TAGS: Tag[] = ['calm', 'playful', 'rhythmic', 'tension'];
 const ANIMATION_SIZES = [24, 32, 48, 64] as const;
 type AnimationSize = (typeof ANIMATION_SIZES)[number];
-const DEFAULT_ANIMATION_SIZE: AnimationSize = 32;
+const DEFAULT_ANIMATION_SIZE: AnimationSize = 48;
 const USE_CASES: Array<{ value: UseCase; label: string }> = [
   { value: 'loading', label: 'loading' },
   { value: 'thinking', label: 'agent thinking' },
@@ -199,6 +199,7 @@ export default function Home() {
   const [activeUseCase, setActiveUseCase] = useState<UseCase | null>(null);
   const [copied,    setCopied]    = useState<string | null>(null);
   const [animationSize, setAnimationSize] = useState<AnimationSize>(DEFAULT_ANIMATION_SIZE);
+  const [hoveredSize, setHoveredSize] = useState<AnimationSize | null>(null);
   const [expandedCode, setExpandedCode] = useState<string | null>(null);
   const [mobileFiltersExpanded, setMobileFiltersExpanded] = useState(false);
   const [focusedSpinner, setFocusedSpinner] = useState<string | null>(null);
@@ -294,7 +295,7 @@ export default function Home() {
               }}>
                 two dots
               </span>
-              <p style={{ fontSize: 14, color: 'rgba(255,255,255,0.66)', lineHeight: 1.45, fontWeight: 300, margin: 0 }}>
+              <p style={{ fontSize: 14, color: 'rgba(255,255,255,0.66)', lineHeight: 1.35, fontWeight: 300, margin: 0 }}>
                 a curated collection of minimal, expressive loading states.
               </p>
             </div>
@@ -375,8 +376,13 @@ export default function Home() {
                   data-active={active}
                   className="two-dots-size-btn"
                   onClick={() => setAnimationSize(size)}
+                  onHoverStart={() => setHoveredSize(size)}
+                  onHoverEnd={() => setHoveredSize(null)}
                   initial={false}
-                  animate={{ color: active ? C.ink : 'rgba(255,255,255,0.64)' }}
+                  animate={{
+                    backgroundColor: active || hoveredSize === size ? 'rgba(255,255,255,0.1)' : 'rgba(255,255,255,0)',
+                    color: active ? C.ink : hoveredSize === size ? 'rgba(255,255,255,0.78)' : 'rgba(255,255,255,0.58)',
+                  }}
                   transition={{ duration: 0.12, ease: 'easeOut' }}
                   style={{
                     width: '100%',
