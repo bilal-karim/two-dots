@@ -45,34 +45,6 @@ The gallery source lives in [`artifacts/two-dots`](./artifacts/two-dots).
 
 ## Use a loader in your app
 
-### Install the reusable package
-
-Within this pnpm workspace, add the loader library to another package with one command:
-
-```bash
-pnpm --filter <your-workspace-package> add @workspace/two-dots-loaders
-```
-
-The package is independently buildable and versioned for release. It has peer dependencies on React and Framer Motion.
-
-Use the default or `plain-css` entry point when you do not want Tailwind assumptions:
-
-```tsx
-import { ChaseLoader } from '@workspace/two-dots-loaders/plain-css';
-
-<ChaseLoader size={48} color="rebeccapurple" className="my-loader" paused={false} />
-```
-
-The `tailwind` entry point has the same component API for projects that standardize on Tailwind:
-
-```tsx
-import { OrbitLoader } from '@workspace/two-dots-loaders/tailwind';
-```
-
-Both library entry points are self-contained and use inline geometry, so neither requires CSS framework configuration. Every loader respects reduced-motion preferences. The package is workspace-scoped today; release it under an owned npm scope before using a public-registry install command outside this repository.
-
-### Copy a standalone component
-
 Open a loader's **View code** panel and choose the implementation that matches your project:
 
 - **React + Framer Motion + Tailwind** keeps the compact utility-class implementation.
